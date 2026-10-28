@@ -25,7 +25,9 @@ use alpen_engine_reth::{create_engine_control_task, AlpenRethExecEngine};
 use alpen_genesis::ensure_genesis_ee_account_state;
 use alpen_ol_api::{chain_status_checked, OLClient};
 use alpen_ol_client::{DummyOLClient, OLClientKind, RpcOLClient};
-use alpen_ol_tracker::{init_ol_tracker_state, OLTrackerError};
+use alpen_ol_tracker::{
+    init_ol_tracker_state, start_ol_tracker_service, OLTrackerError, OLTrackerHandle,
+};
 use alpen_params::AlpenParams;
 #[cfg(feature = "sequencer")]
 use alpen_proof_acct::EeAcctProgram;
@@ -64,7 +66,6 @@ use crate::{
     full_node,
     gossip::{create_gossip_task, GossipConfig},
     service_executor::ServiceExecutor,
-    services,
 };
 
 /// First delay between retries while waiting for the OL endpoint to catch up
@@ -142,7 +143,7 @@ pub(crate) struct NodeBootstrap {
     /// Kept as the handle (not pre-extracted watchers) so each mode pulls
     /// exactly the watchers it needs, where it needs them — a full node
     /// never reads `ol_status_watcher` at all, for instance.
-    pub(crate) ol_tracker: services::ol_tracker::OLTrackerHandle,
+    pub(crate) ol_tracker: OLTrackerHandle,
     /// The node environment's database and the MDBX directory, for the
     /// store sampler that publishes row counts and data-file sizes.
     pub(crate) node_db: Arc<NodeDbMdbx>,
@@ -271,7 +272,7 @@ async fn bootstrap_node(
         backoff = (backoff * 2).min(OL_CATCHUP_MAX_BACKOFF);
     };
 
-    let ol_tracker = services::ol_tracker::start_ol_tracker_service(
+    let ol_tracker = start_ol_tracker_service(
         ol_tracker_state,
         genesis_epoch.epoch(),
         storage.clone(),

@@ -3,6 +3,6 @@
 mod epoch;
 
 pub use epoch::{
-    init_ol_tracker_state, metrics, EpochTrackingMode, OLTrackerError, OLTrackerService,
-    OLTrackerServiceState, OLTrackerState, OLTrackerStatus,
+    init_ol_tracker_state, metrics, start_ol_tracker_service, EpochTrackingMode, OLTrackerError,
+    OLTrackerHandle, OLTrackerService, OLTrackerServiceState, OLTrackerState, OLTrackerStatus,
 };
