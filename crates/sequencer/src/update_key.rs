@@ -79,7 +79,7 @@ mod tests {
     use alpen_acct_types::EeAccountState;
     use alpen_chain_types::{ExecBlockCommitment, ExecBlockPackage, ExecInputs, ExecOutputs};
     use alpen_common::{BatchStatus, ExecBlockRecord};
-    use alpen_ol_api::{MockSequencerOLClient, OLAccountStateView};
+    use alpen_ol_api::{AccountState, MockSequencerOLClient};
     use alpen_params::AlpenSpecId;
     use alpen_storage_api::{MockBatchStorage, MockExecBlockStorage};
     use strata_acct_types::Hash;
@@ -140,7 +140,7 @@ mod tests {
     fn ol(accepted: u64, vk: PredicateKey) -> MockSequencerOLClient {
         let mut ol = MockSequencerOLClient::new();
         ol.expect_get_latest_account_state().returning(move || {
-            Ok(OLAccountStateView {
+            Ok(AccountState {
                 seq_no: Seqno::from(accepted),
                 proof_state: ProofState::new(Hash::zero(), 0),
                 update_vk: vk.clone(),
