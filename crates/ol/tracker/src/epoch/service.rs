@@ -15,7 +15,7 @@ use strata_service::{AsyncService, Response, Service, ServiceState};
 use tokio::sync::watch;
 use tracing::{debug, error};
 
-use crate::{
+use crate::epoch::{
     error::OLTrackerError,
     metrics::{OL_EPOCH, OL_TRACKER_ACTIONS, OL_TRACKER_FAILURES},
     reorg::handle_reorg,

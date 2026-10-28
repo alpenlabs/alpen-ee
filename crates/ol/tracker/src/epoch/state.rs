@@ -5,7 +5,7 @@ use alpen_storage_api::Storage;
 use strata_identifiers::EpochCommitment;
 use tracing::info;
 
-use crate::{
+use crate::epoch::{
     error::{OLTrackerError, Result},
     service::EpochTrackingMode,
 };
@@ -155,7 +155,7 @@ mod tests {
     use alpen_storage_api::{MockStorage, OLBlockOrEpoch, StorageError};
 
     use super::*;
-    use crate::test_utils::*;
+    use crate::epoch::test_utils::*;
 
     #[tokio::test]
     async fn startup_does_not_rewind_to_a_lagging_ol_endpoint() {

@@ -3,7 +3,7 @@ use alpen_ol_api::{chain_status_checked, OLChainStatus, OLClient};
 use alpen_storage_api::Storage;
 use tracing::{debug, error, info, warn};
 
-use crate::{
+use crate::epoch::{
     error::{OLTrackerError, Result},
     state::{build_tracker_state, OLTrackerState},
 };
@@ -121,7 +121,7 @@ mod tests {
     use alpen_storage_api::{MockStorage, OLBlockOrEpoch, StorageError};
 
     use super::*;
-    use crate::test_utils::*;
+    use crate::epoch::test_utils::*;
 
     mod find_fork_point_tests {
 
