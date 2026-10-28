@@ -21,6 +21,7 @@ strata-snark-acct-runtime.workspace = true
 strata-snark-acct-types.workspace = true
 
 anyhow.workspace = true
+eyre.workspace = true
 metrics.workspace = true
 serde.workspace = true
 thiserror.workspace = true
@@ -28,6 +29,8 @@ tokio.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+alpen-chain-types.workspace = true
+alpen-params.workspace = true
 alpen-common = { workspace = true, features = ["test-utils"] }
 alpen-storage-api = { workspace = true, features = ["test-utils"] }
 alpen-ol-api = { workspace = true, features = ["test-utils"] }

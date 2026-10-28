@@ -1,15 +1,14 @@
 use std::{future::Future, sync::Arc};
 
 use alpen_ol_api::SequencerOLClient;
-use alpen_ol_tracker::OLFinalizedStatus;
 use alpen_storage_api::ExecBlockStorage;
 use strata_identifiers::OLBlockCommitment;
 use tokio::sync::{mpsc, oneshot, watch};
 
 use super::task::OLChainTrackerQuery;
 use crate::{
-    ol_chain_tracker::{state::InboxMessages, task::ol_chain_tracker_task},
-    OLChainTrackerState,
+    inbox::{state::InboxMessages, task::ol_chain_tracker_task, OLChainTrackerState},
+    OLFinalizedStatus,
 };
 
 #[derive(Debug)]
