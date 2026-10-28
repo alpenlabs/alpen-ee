@@ -36,7 +36,6 @@ mod full_node;
 mod gossip;
 mod metrics;
 mod node;
-mod ol;
 #[cfg(feature = "sequencer")]
 mod sequencer;
 mod service_executor;
