@@ -1,7 +1,7 @@
 //! The key the OL checks a batch's update against.
 
 use alpen_common::Batch;
-use alpen_ol_api::SequencerOLClient;
+use alpen_ol_api::OLBlockClient;
 use alpen_storage_api::{BatchStorage, ExecBlockStorage};
 use eyre::{eyre, Context, Result};
 use strata_predicate::PredicateKey;
@@ -26,7 +26,7 @@ pub async fn update_key_for_batch<C, B, E>(
     batch: &Batch,
 ) -> Result<PredicateKey>
 where
-    C: SequencerOLClient + ?Sized,
+    C: OLBlockClient,
     B: BatchStorage + ?Sized,
     E: ExecBlockStorage + ?Sized,
 {
@@ -79,7 +79,7 @@ mod tests {
     use alpen_acct_types::EeAccountState;
     use alpen_chain_types::{ExecBlockCommitment, ExecBlockPackage, ExecInputs, ExecOutputs};
     use alpen_common::{BatchStatus, ExecBlockRecord};
-    use alpen_ol_api::{AccountState, MockSequencerOLClient};
+    use alpen_ol_api::{AccountState, MockOLBlockClient};
     use alpen_params::AlpenSpecId;
     use alpen_storage_api::{MockBatchStorage, MockExecBlockStorage};
     use strata_acct_types::Hash;
@@ -137,8 +137,8 @@ mod tests {
     }
 
     /// An OL that has accepted every batch up to `accepted` and holds `vk`.
-    fn ol(accepted: u64, vk: PredicateKey) -> MockSequencerOLClient {
-        let mut ol = MockSequencerOLClient::new();
+    fn ol(accepted: u64, vk: PredicateKey) -> MockOLBlockClient {
+        let mut ol = MockOLBlockClient::new();
         ol.expect_latest_account_state().returning(move || {
             Ok(AccountState {
                 seq_no: Seqno::from(accepted),

@@ -21,7 +21,7 @@
 use std::sync::Arc;
 
 use alpen_common::{BatchId, BatchProver, ChunkStatus, Proof, ProofGenerationStatus, ProofId};
-use alpen_ol_api::SequencerOLClient;
+use alpen_ol_client::OLClientKind;
 use alpen_sequencer::{update_key_for_batch, ProgramRegistry};
 use alpen_storage_api::{BatchStorage, ChunkStorage, ExecBlockStorage};
 use alpen_storage_store::ProgramScope;
@@ -51,7 +51,7 @@ pub(crate) struct ProverProgram<C = ProverHandle<ChunkSpec>, A = ProverHandle<Ac
 /// Where [`PaasBatchProver`] reads what it needs to prove a batch and to pick
 /// its program.
 pub(crate) struct BatchProverSources {
-    pub(crate) ol_client: Arc<dyn SequencerOLClient + Send + Sync>,
+    pub(crate) ol_client: Arc<OLClientKind>,
     pub(crate) chunk_storage: Arc<dyn ChunkStorage>,
     pub(crate) batch_storage: Arc<dyn BatchStorage>,
     pub(crate) exec_storage: Arc<dyn ExecBlockStorage>,
@@ -64,7 +64,7 @@ pub(crate) struct BatchProverSources {
 /// batch picks which one proves it.
 pub(crate) struct PaasBatchProver {
     programs: Vec<ProverProgram>,
-    ol_client: Arc<dyn SequencerOLClient + Send + Sync>,
+    ol_client: Arc<OLClientKind>,
     chunk_storage: Arc<dyn ChunkStorage>,
     batch_storage: Arc<dyn BatchStorage>,
     exec_storage: Arc<dyn ExecBlockStorage>,
