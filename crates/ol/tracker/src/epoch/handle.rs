@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
-use alpen_common::{ConsensusHeads, OLFinalizedStatus};
+use alpen_common::ConsensusHeads;
 use alpen_ol_api::OLClient;
 use alpen_storage_api::Storage;
 use strata_service::{
@@ -9,8 +9,11 @@ use strata_service::{
 use tokio::sync::watch;
 use tracing::warn;
 
-use crate::epoch::{
-    EpochTrackingMode, OLTrackerService, OLTrackerServiceState, OLTrackerState, OLTrackerStatus,
+use crate::{
+    epoch::{
+        EpochTrackingMode, OLTrackerService, OLTrackerServiceState, OLTrackerState, OLTrackerStatus,
+    },
+    OLFinalizedStatus,
 };
 
 /// Default number of OL epochs to process in each cycle.

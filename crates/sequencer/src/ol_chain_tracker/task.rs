@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use alpen_common::OLFinalizedStatus;
 use alpen_ol_api::{OLBlockData, SequencerOLClient};
+use alpen_ol_tracker::OLFinalizedStatus;
 use alpen_storage_api::ExecBlockStorage;
 use eyre::eyre;
 use strata_identifiers::OLBlockCommitment;

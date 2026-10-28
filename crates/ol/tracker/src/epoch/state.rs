@@ -1,13 +1,16 @@
 use alpen_acct_types::EeAccountState;
-use alpen_common::{ConsensusHeads, EeAccountStateAtEpoch, OLFinalizedStatus};
+use alpen_common::{ConsensusHeads, EeAccountStateAtEpoch};
 use alpen_ol_api::OLChainStatus;
 use alpen_storage_api::Storage;
 use strata_identifiers::EpochCommitment;
 use tracing::info;
 
-use crate::epoch::{
-    error::{OLTrackerError, Result},
-    service::EpochTrackingMode,
+use crate::{
+    epoch::{
+        error::{OLTrackerError, Result},
+        service::EpochTrackingMode,
+    },
+    OLFinalizedStatus,
 };
 
 /// Internal State of the OL tracker.

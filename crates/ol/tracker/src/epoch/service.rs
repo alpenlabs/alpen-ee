@@ -6,7 +6,7 @@ use std::{
     sync::Arc,
 };
 
-use alpen_common::{ConsensusHeads, OLFinalizedStatus};
+use alpen_common::ConsensusHeads;
 use alpen_ol_api::OLClient;
 use alpen_storage_api::Storage;
 use metrics::{counter, gauge};
@@ -15,12 +15,15 @@ use strata_service::{AsyncService, Response, Service, ServiceState};
 use tokio::sync::watch;
 use tracing::{debug, error};
 
-use crate::epoch::{
-    error::OLTrackerError,
-    metrics::{OL_EPOCH, OL_TRACKER_ACTIONS, OL_TRACKER_FAILURES},
-    reorg::handle_reorg,
-    state::OLTrackerState,
-    task::{handle_extend_ee_state, handle_refresh_finalized, track_ol_state, TrackOLAction},
+use crate::{
+    epoch::{
+        error::OLTrackerError,
+        metrics::{OL_EPOCH, OL_TRACKER_ACTIONS, OL_TRACKER_FAILURES},
+        reorg::handle_reorg,
+        state::OLTrackerState,
+        task::{handle_extend_ee_state, handle_refresh_finalized, track_ol_state, TrackOLAction},
+    },
+    OLFinalizedStatus,
 };
 
 /// OL tracker service marker type.

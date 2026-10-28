@@ -19,6 +19,7 @@ alpen-common.workspace = true
 alpen-engine-api.workspace = true
 alpen-exec-chain.workspace = true
 alpen-ol-api.workspace = true
+alpen-ol-tracker.workspace = true
 alpen-params.workspace = true
 alpen-storage-api.workspace = true
 strata-acct-types.workspace = true
