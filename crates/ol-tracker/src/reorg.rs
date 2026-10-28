@@ -1,4 +1,5 @@
-use alpen_common::{chain_status_checked, EeAccountStateAtEpoch, OLChainStatus, OLClient};
+use alpen_common::EeAccountStateAtEpoch;
+use alpen_ol_api::{chain_status_checked, OLChainStatus, OLClient};
 use alpen_storage_api::Storage;
 use tracing::{debug, error, info, warn};
 
@@ -116,7 +117,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use alpen_common::{MockOLClient, OLClientError};
+    use alpen_ol_api::{MockOLClient, OLClientError};
     use alpen_storage_api::{MockStorage, OLBlockOrEpoch, StorageError};
 
     use super::*;

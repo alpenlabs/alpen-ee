@@ -18,7 +18,7 @@
 use std::{num::NonZeroUsize, sync::Arc};
 
 use alloy_primitives::{Address, B256};
-use alpen_common::SequencerOLClient;
+use alpen_ol_api::SequencerOLClient;
 use alpen_params::AlpenParams;
 use alpen_storage_api::{AccessedStateStore, BatchStorage, ChunkStorage};
 use alpen_storage_store::{NodeStorage, SequencerDatabases};

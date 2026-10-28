@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
-use alpen_common::{OLBlockData, OLFinalizedStatus, SequencerOLClient};
+use alpen_common::OLFinalizedStatus;
+use alpen_ol_api::{OLBlockData, SequencerOLClient};
 use alpen_storage_api::ExecBlockStorage;
 use eyre::eyre;
 use strata_identifiers::OLBlockCommitment;
@@ -191,7 +192,7 @@ async fn handle_state_pruning(
 
 #[cfg(test)]
 mod tests {
-    use alpen_common::{MockSequencerOLClient, OLClientError};
+    use alpen_ol_api::{MockSequencerOLClient, OLClientError};
     use alpen_storage_api::MockExecBlockStorage;
 
     use super::*;

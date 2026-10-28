@@ -1,6 +1,7 @@
 //! The key the OL checks a batch's update against.
 
-use alpen_common::{Batch, SequencerOLClient};
+use alpen_common::Batch;
+use alpen_ol_api::SequencerOLClient;
 use alpen_storage_api::{BatchStorage, ExecBlockStorage};
 use eyre::{eyre, Context, Result};
 use strata_predicate::PredicateKey;
@@ -77,7 +78,8 @@ mod tests {
 
     use alpen_acct_types::EeAccountState;
     use alpen_chain_types::{ExecBlockCommitment, ExecBlockPackage, ExecInputs, ExecOutputs};
-    use alpen_common::{BatchStatus, ExecBlockRecord, MockSequencerOLClient, OLAccountStateView};
+    use alpen_common::{BatchStatus, ExecBlockRecord};
+    use alpen_ol_api::{MockSequencerOLClient, OLAccountStateView};
     use alpen_params::AlpenSpecId;
     use alpen_storage_api::{MockBatchStorage, MockExecBlockStorage};
     use strata_acct_types::Hash;

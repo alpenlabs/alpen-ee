@@ -20,9 +20,10 @@ use std::{
     time::Duration,
 };
 
-use alpen_common::{chain_status_checked, BlockNumHash, ConsensusHeads, OLClient};
+use alpen_common::{BlockNumHash, ConsensusHeads};
 use alpen_engine_reth::{create_engine_control_task, AlpenRethExecEngine};
 use alpen_genesis::ensure_genesis_ee_account_state;
+use alpen_ol_api::{chain_status_checked, OLClient};
 use alpen_ol_tracker::{init_ol_tracker_state, OLTrackerError};
 use alpen_params::AlpenParams;
 use alpen_reth_node::{AlpenEngineTypes, AlpenGossipEvent};

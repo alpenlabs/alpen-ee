@@ -20,9 +20,8 @@
 
 use std::sync::Arc;
 
-use alpen_common::{
-    BatchId, BatchProver, ChunkStatus, Proof, ProofGenerationStatus, ProofId, SequencerOLClient,
-};
+use alpen_common::{BatchId, BatchProver, ChunkStatus, Proof, ProofGenerationStatus, ProofId};
+use alpen_ol_api::SequencerOLClient;
 use alpen_sequencer::{update_key_for_batch, ProgramRegistry};
 use alpen_storage_api::{BatchStorage, ChunkStorage, ExecBlockStorage};
 use alpen_storage_store::ProgramScope;

@@ -1,8 +1,9 @@
 use std::{sync::Arc, time::Duration};
 
+use alpen_common::ConsensusHeads;
 #[cfg(feature = "sequencer")]
 use alpen_common::OLFinalizedStatus;
-use alpen_common::{ConsensusHeads, OLClient};
+use alpen_ol_api::OLClient;
 use alpen_ol_tracker::{
     EpochTrackingMode, OLTrackerService, OLTrackerServiceState, OLTrackerState, OLTrackerStatus,
 };

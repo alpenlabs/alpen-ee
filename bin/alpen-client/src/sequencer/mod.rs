@@ -20,11 +20,12 @@ mod witness_pruner;
 
 use std::sync::Arc;
 
-use alpen_common::{BlockNumHash, SequencerOLClient};
+use alpen_common::BlockNumHash;
 use alpen_engine_reth::{sync_chainstate_to_engine, AlpenRethExecEngine, AlpenRethPayloadEngine};
 use alpen_exec_chain::{init_exec_chain_state_from_storage, ExecChainState};
 use alpen_exex::{AccessedStateGenerator, StateDiffGenerator};
 use alpen_genesis::{ensure_batch_genesis, ensure_finalized_exec_chain_genesis};
+use alpen_ol_api::SequencerOLClient;
 use alpen_reth_node::{
     AlpenEngineTypes, AlpenEthereumNode, AlpenGossipProtocolHandler, AlpenNodeMode,
 };

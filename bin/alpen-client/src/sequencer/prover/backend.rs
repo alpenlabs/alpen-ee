@@ -11,7 +11,7 @@
 
 use std::{collections::BTreeMap, fs, path::Path, sync::Arc, time::Duration};
 
-use alpen_common::SequencerOLClient;
+use alpen_ol_api::SequencerOLClient;
 use alpen_params::{AlpenParams, AlpenSpecId};
 use alpen_proof_acct::process_ee_acct_update_native;
 use alpen_proof_chunk::process_ee_chunk_native;

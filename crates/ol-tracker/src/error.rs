@@ -1,7 +1,7 @@
 use std::result;
 
 use alpen_acct_runtime::AcctRuntimeError;
-use alpen_common::OLClientError;
+use alpen_ol_api::OLClientError;
 use alpen_storage_api::StorageError;
 use strata_identifiers::Hash;
 use strata_snark_acct_runtime::ProgramError;

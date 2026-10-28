@@ -6,7 +6,8 @@ use std::{
     sync::Arc,
 };
 
-use alpen_common::{ConsensusHeads, OLClient, OLFinalizedStatus};
+use alpen_common::{ConsensusHeads, OLFinalizedStatus};
+use alpen_ol_api::OLClient;
 use alpen_storage_api::Storage;
 use metrics::{counter, gauge};
 use serde::{Deserialize, Serialize};

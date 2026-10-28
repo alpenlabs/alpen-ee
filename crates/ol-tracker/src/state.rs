@@ -1,5 +1,6 @@
 use alpen_acct_types::EeAccountState;
-use alpen_common::{ConsensusHeads, EeAccountStateAtEpoch, OLChainStatus, OLFinalizedStatus};
+use alpen_common::{ConsensusHeads, EeAccountStateAtEpoch, OLFinalizedStatus};
+use alpen_ol_api::OLChainStatus;
 use alpen_storage_api::Storage;
 use strata_identifiers::EpochCommitment;
 use tracing::info;
@@ -150,7 +151,7 @@ async fn effective_account_state(
 
 #[cfg(test)]
 mod tests {
-    use alpen_common::OLChainStatus;
+    use alpen_ol_api::OLChainStatus;
     use alpen_storage_api::{MockStorage, OLBlockOrEpoch, StorageError};
 
     use super::*;

@@ -2,7 +2,8 @@
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use alpen_common::{BatchId, BatchProver, BatchStatus, OLFinalizedStatus, SequencerOLClient};
+use alpen_common::{BatchId, BatchProver, BatchStatus, OLFinalizedStatus};
+use alpen_ol_api::SequencerOLClient;
 use alpen_storage_api::{BatchStorage, ExecBlockStorage};
 use eyre::{eyre, Result};
 use metrics::{counter, gauge};
