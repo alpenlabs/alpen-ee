@@ -72,6 +72,7 @@ sequencer = [
   "dep:async-trait",
   "dep:strata-snark-acct-types",
   "dep:strata-predicate",
+  "dep:strata-retry",
   "dep:ssz",
 ]
 # SP1 remote proving for the EE chunk + acct provers. Required for
@@ -139,6 +140,7 @@ strata-logging.workspace = true
 strata-paas = { workspace = true, optional = true }
 strata-predicate = { workspace = true, optional = true }
 strata-primitives.workspace = true
+strata-retry = { workspace = true, optional = true }
 strata-service.workspace = true
 strata-snark-acct-runtime = { workspace = true, optional = true }
 strata-snark-acct-types = { workspace = true, optional = true }

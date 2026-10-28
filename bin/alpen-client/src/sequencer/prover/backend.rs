@@ -12,6 +12,7 @@
 use std::{collections::BTreeMap, fs, path::Path, sync::Arc, time::Duration};
 
 use alpen_ol_api::SequencerOLClient;
+use alpen_ol_client::{rpc_backoff, STARTUP_RPC_MAX_RETRIES};
 use alpen_params::{AlpenParams, AlpenSpecId};
 use alpen_proof_acct::process_ee_acct_update_native;
 use alpen_proof_chunk::process_ee_chunk_native;
@@ -22,6 +23,7 @@ use k256::schnorr::SigningKey;
 use strata_paas::{Prover, ProverBuilder, ProverServiceBuilder};
 use strata_predicate::{PredicateKey, PredicateTypeId};
 use strata_primitives::buf::Buf32;
+use strata_retry::retry_with_backoff_async;
 use tracing::info;
 #[cfg(feature = "sp1")]
 use zkaleido::ZkVmExecutor;
@@ -118,10 +120,16 @@ pub(crate) async fn launch_validated_ee_batch_prover(
     prover: ProverConfig,
     params: Arc<AlpenParams>,
 ) -> eyre::Result<Arc<PaasBatchProver>> {
-    let ol_account_update_vk = ol_client
-        .get_latest_account_update_vk()
-        .await
-        .context("failed to fetch OL account update_vk for prover validation")?;
+    // The OL node may still be booting, so this startup read retries.
+    let ol_account_update_vk = retry_with_backoff_async(
+        "ol_client_get_latest_account_update_vk",
+        STARTUP_RPC_MAX_RETRIES,
+        &rpc_backoff(),
+        || ol_client.latest_account_state(),
+    )
+    .await
+    .context("failed to fetch OL account update_vk for prover validation")?
+    .update_vk;
 
     let programs_per_version = count_programs_per_version(&prover.programs);
     ensure_no_legacy_open_tasks(&stores.prover_db, &programs_per_version)?;

@@ -13,7 +13,6 @@ use strata_ol_rpc_api::{OLClientRpcClient, OLFullNodeRpcClient, OLSubmitRpcClien
 use strata_ol_rpc_types::{
     OLBlockTag, RpcOLTransaction, RpcSnarkAccountUpdate, RpcTransactionPayload, RpcTxConstraints,
 };
-use strata_predicate::PredicateKey;
 use strata_retry::{retry_with_backoff_async, ExponentialBackoff};
 use strata_snark_acct_types::{ProofState, SnarkAccountUpdate};
 use tracing::info;
@@ -22,10 +21,10 @@ use tracing::info;
 const RPC_MAX_RETRIES: u16 = 4;
 
 /// Max retries for startup RPC calls where the OL node may still be booting.
-const STARTUP_RPC_MAX_RETRIES: u16 = 10;
+pub const STARTUP_RPC_MAX_RETRIES: u16 = 10;
 
 /// Returns the backoff for OL RPC calls: 1.5 s at first, then 1.5x per retry.
-fn rpc_backoff() -> ExponentialBackoff {
+pub fn rpc_backoff() -> ExponentialBackoff {
     ExponentialBackoff::new(1_500, 15, 10, None)
 }
 
@@ -354,8 +353,7 @@ impl SequencerOLClient for RpcOLClient {
         .await
     }
 
-    /// Retrieves latest account state in the OL Chain for this account.
-    async fn get_latest_account_state(&self) -> Result<AccountState, OLClientError> {
+    async fn latest_account_state(&self) -> Result<AccountState, OLClientError> {
         let snark_account_state = call_read_rpc!(
             self,
             get_snark_account_state_by_tag(self.account_id, OLBlockTag::Latest)
@@ -370,24 +368,6 @@ impl SequencerOLClient for RpcOLClient {
             ),
             update_vk: snark_account_state.update_vk().clone(),
         })
-    }
-
-    async fn get_latest_account_update_vk(&self) -> Result<PredicateKey, OLClientError> {
-        retry_with_backoff_async(
-            "ol_client_get_latest_account_update_vk",
-            STARTUP_RPC_MAX_RETRIES,
-            &rpc_backoff(),
-            || async {
-                let snark_account_state = call_read_rpc!(
-                    self,
-                    get_snark_account_state_by_tag(self.account_id, OLBlockTag::Latest)
-                )?
-                .ok_or_else(|| OLClientError::Rpc("missing latest account state".into()))?;
-
-                Ok(snark_account_state.update_vk().clone())
-            },
-        )
-        .await
     }
 
     async fn submit_update(&self, update: SnarkAccountUpdate) -> Result<OLTxId, OLClientError> {

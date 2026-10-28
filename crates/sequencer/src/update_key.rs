@@ -31,7 +31,7 @@ where
     E: ExecBlockStorage + ?Sized,
 {
     let account = ol_client
-        .get_latest_account_state()
+        .latest_account_state()
         .await
         .context("failed to read the OL account state")?;
     let next_unaccepted = account
@@ -139,7 +139,7 @@ mod tests {
     /// An OL that has accepted every batch up to `accepted` and holds `vk`.
     fn ol(accepted: u64, vk: PredicateKey) -> MockSequencerOLClient {
         let mut ol = MockSequencerOLClient::new();
-        ol.expect_get_latest_account_state().returning(move || {
+        ol.expect_latest_account_state().returning(move || {
             Ok(AccountState {
                 seq_no: Seqno::from(accepted),
                 proof_state: ProofState::new(Hash::zero(), 0),

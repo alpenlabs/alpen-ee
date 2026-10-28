@@ -101,11 +101,8 @@ pub trait SequencerOLClient {
     /// block bodies at or below the parent's slot.
     async fn get_block_link(&self, slot: u64) -> Result<OLBlockHeader, OLClientError>;
 
-    /// Retrieves latest account state in the OL Chain for this account.
-    async fn get_latest_account_state(&self) -> Result<AccountState, OLClientError>;
-
-    /// Retrieves the latest account-update predicate key committed in OL.
-    async fn get_latest_account_update_vk(&self) -> Result<PredicateKey, OLClientError>;
+    /// Retrieves this account's state at the OL chain's `Latest` block.
+    async fn latest_account_state(&self) -> Result<AccountState, OLClientError>;
 
     /// Submits an account update with proof to the OL chain sequencer.
     ///
