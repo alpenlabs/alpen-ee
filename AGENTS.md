@@ -585,6 +585,17 @@ Summary (the document is authoritative):
 - Secrets (private keys, RPC tokens, bitcoind credentials) are in scope everywhere.
 - Do not re-report items listed under "Known accepted risks" in the trust model.
 
+## Skills
+
+Procedures for recurring jobs live in `.claude/skills/<name>/SKILL.md` (Agent Skills
+format; `.agents/skills/` links to the same folders for agents that look there). When a
+request matches one, read its `SKILL.md` first and follow it; it loads its own
+`references/` and `scripts/` as needed.
+
+| Skill | Use for |
+|-------|---------|
+| `ee-release-rollout` | Cutting an alpen-ee release and rolling the EE out to a network: change review, release, from-genesis canary, fullnodes, sequencer, key rotation. Also for resuming a rollout. The rollout itself happens in `alpenlabs/deployments`; the skill says what it needs from there. |
+
 ## Important Notes
 
 - **Security**: Never commit secrets or keys to the repository
