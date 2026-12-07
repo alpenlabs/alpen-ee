@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # EE and OL heads from the network's public RPC.
 # usage: chain-heads.sh <network>
+# shellcheck source-path=SCRIPTDIR
 set -euo pipefail
 . "$(dirname "$0")/networks.env"; net_vars "$1"; need NET_EE_RPC
 rpc() { curl -fsS -m 20 -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$2\",\"params\":${3:-[]}}" "$1"; }

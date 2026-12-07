@@ -2,11 +2,14 @@
 # Canary resync progress from Loki: restarts of reth, pipeline progress, and every
 # state-root mismatch, plus the public tip to compare against.
 # usage: canary-check.sh <network> [since RFC3339, default 6h ago] [pod]
+# shellcheck source-path=SCRIPTDIR
 set -euo pipefail
-here=$(dirname "$0"); . "$here/networks.env"; net_vars "$1"; need NET_CANARY_POD
+here=$(dirname "$0")
+# shellcheck source=networks.env
+. "$here/networks.env"; net_vars "$1"; need NET_CANARY_POD
 since=${2:-$(date -u -d '-6 hours' +%Y-%m-%dT%H:%M:%SZ)}; pod=${3:-$NET_CANARY_POD}
 tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
-q="{k8s_namespace_name=\"$NET_CANARY_NS\", k8s_pod_name=\"$pod\"} |~ \"mismatched block state root|Starting Reth|[Pp]ipeline|Finished stage|Unwind|ERROR|WARN\" != \"signet_libmdbx\""
+q="{k8s_namespace_name=\"$NET_CANARY_NS\", k8s_pod_name=\"$pod\"} |~ \"mismatched block state root|Starting Reth|[Pp]ipeline|Finished stage|Block added to canonical chain|Unwind|ERROR|WARN\" != \"signet_libmdbx\""
 if [ -n "${CANARY_JSONL:-}" ]; then cp "$CANARY_JSONL" "$tmp"   # offline: analyse a saved lokidump
 else WIN=${WIN:-600} "$here/lokidump.py" "$1" "$q" "$since" now "$tmp" >&2; fi
 python3 - "$tmp" <<'PY'

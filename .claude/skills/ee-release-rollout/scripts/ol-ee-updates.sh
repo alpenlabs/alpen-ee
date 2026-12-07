@@ -4,6 +4,7 @@
 # An update counts as accepted once its seq_no is in a confirmed epoch's summary.
 # The sequencer's own "submitted snark update to OL" lines only say it was sent;
 # it resends every minute until OL includes it.
+# shellcheck source-path=SCRIPTDIR
 set -euo pipefail
 . "$(dirname "$0")/networks.env"; net_vars "$1"; need NET_OL_RPC
 back=${2:-6}

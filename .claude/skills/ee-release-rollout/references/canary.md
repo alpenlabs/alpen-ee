@@ -58,7 +58,7 @@ Volume check from AWS (works without kubectl):
 ## Watch
 
 ```bash
-scripts/canary-check.sh <network> <pod> <since RFC3339>
+scripts/canary-check.sh <network> <since RFC3339> <pod>
 ```
 
 It prints the canary's latest pipeline and stage progress, its EE height against the

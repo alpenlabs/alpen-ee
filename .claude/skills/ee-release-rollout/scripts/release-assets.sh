@@ -3,6 +3,7 @@
 # predicate and the params, the account program ID, and whether the params match
 # what the cluster runs.
 # usage: release-assets.sh <tag> <network> [previous tag to compare]
+# shellcheck source-path=SCRIPTDIR
 set -euo pipefail
 . "$(dirname "$0")/networks.env"; net_vars "$2"
 tag=$1; prev=${3:-}; repo=alpenlabs/alpen-ee
