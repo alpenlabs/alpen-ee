@@ -19,7 +19,7 @@ load_session() {
 load_session
 req() { curl -s -m 120 -H "Cookie: CF_Authorization=$CF; grafana_session=$GS" "$@"; }
 out=$(req "$NET_GRAFANA$path" "$@")
-if printf '%s' "$out" | head -c 300 | grep -q 'session.token.rotate'; then
+if grep -q 'session.token.rotate' <<< "${out:0:300}"; then
   # One rotation at a time: Grafana revokes the whole session when a token that
   # was already rotated out comes back, so two callers rotating at once (a watch
   # loop plus a one-off query) kill the session. Under the lock, re-read the
@@ -39,11 +39,11 @@ if printf '%s' "$out" | head -c 300 | grep -q 'session.token.rotate'; then
   flock -u 9
   out=$(req "$NET_GRAFANA$path" "$@")
 fi
-if printf '%s' "$out" | head -c 200 | grep -qi '<html'; then
+if grep -qi '<html' <<< "${out:0:200}"; then
   echo "got HTML, not JSON: the Cloudflare cookie has probably expired; copy CF= again from the browser" >&2
   exit 3
 fi
-if printf '%s' "$out" | head -c 200 | grep -q '"message":"Unauthorized"'; then
+if grep -q '"message":"Unauthorized"' <<< "${out:0:200}"; then
   echo "Grafana says Unauthorized: the grafana_session has expired; log in to Grafana in the browser and copy GS= again" >&2
   exit 4
 fi
