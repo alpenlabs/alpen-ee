@@ -64,7 +64,7 @@ fi
 
 # create wallets, mainly for docker cache
 for WALLET in ${BITCOIND_WALLET:-default}; do
-    if bcli listwalletdir | grep -q "\"name\": \"${WALLET}\""; then
+    if bcli listwalletdir | grep "\"name\": \"${WALLET}\"" >/dev/null; then
         bcli loadwallet "${WALLET}" 2>/dev/null || true
     else
         bcli -named createwallet wallet_name="${WALLET}" descriptors=true
