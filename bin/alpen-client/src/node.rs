@@ -17,12 +17,13 @@ use std::{
     net::SocketAddr,
     path::{Path, PathBuf},
     sync::Arc,
+    time::Duration,
 };
 
 use alpen_common::{chain_status_checked, BlockNumHash, ConsensusHeads, OLClient};
 use alpen_engine_reth::{create_engine_control_task, AlpenRethExecEngine};
 use alpen_genesis::ensure_genesis_ee_account_state;
-use alpen_ol_tracker::init_ol_tracker_state;
+use alpen_ol_tracker::{init_ol_tracker_state, OLTrackerError};
 use alpen_params::AlpenParams;
 use alpen_reth_node::{AlpenEngineTypes, AlpenGossipEvent};
 use alpen_rpc_server::{
@@ -48,7 +49,7 @@ use tokio::{
     runtime::Handle,
     sync::{mpsc, watch},
 };
-use tracing::{info, info_span, Instrument};
+use tracing::{info, info_span, warn, Instrument};
 
 #[cfg(feature = "sequencer")]
 use crate::{args::sequencer_privkey_from_env, sequencer};
@@ -213,15 +214,48 @@ async fn bootstrap_node(
         .await
         .context("genesis should not fail")?;
 
-    let ol_chain_status = chain_status_checked(ol_client.as_ref())
-        .instrument(info_span!("chain_status_check", component = "alpen"))
-        .await
-        .context("cannot fetch OL chain status")?;
+    // Keep EE out of service while the replacement OL endpoint is behind the
+    // persisted account state. A lagging endpoint is not a request to rewind.
+    let mut recovery_floor = None;
+    let ol_tracker_state = loop {
+        let ol_chain_status = chain_status_checked(ol_client.as_ref())
+            .instrument(info_span!("chain_status_check", component = "alpen"))
+            .await
+            .context("cannot fetch OL chain status")?;
 
-    let ol_tracker_state = init_ol_tracker_state(ol_chain_status, storage.as_ref())
+        match init_ol_tracker_state(
+            ol_chain_status,
+            storage.as_ref(),
+            alpen_config.ol.epoch_tracking_mode,
+        )
         .instrument(info_span!("init_ol_tracker", component = "alpen"))
         .await
-        .context("ol tracker state initialization should not fail")?;
+        {
+            Ok(state) => {
+                let finalized = state.get_consensus_heads().finalized_epoch;
+                if let Some(stored) = recovery_floor.filter(|&stored| finalized < stored) {
+                    // After detecting a lagging endpoint, use the stored epoch
+                    // as a conservative upper bound on previous finality.
+                    // Only the OL endpoint can actually finalize that epoch.
+                    warn!(
+                        finalized,
+                        stored, "waiting for OL finality before starting EE"
+                    );
+                } else {
+                    break state;
+                }
+            }
+            Err(OLTrackerError::StartupOlBehind { remote, stored }) => {
+                recovery_floor = Some(stored);
+                warn!(
+                    remote,
+                    stored, "waiting for OL to catch up before starting EE"
+                );
+            }
+            Err(err) => return Err(err).context("could not initialize OL tracker state"),
+        }
+        tokio::time::sleep(Duration::from_secs(10)).await;
+    };
 
     let ol_tracker = services::ol_tracker::start_ol_tracker_service(
         ol_tracker_state,
