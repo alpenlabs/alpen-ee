@@ -27,6 +27,16 @@ pub enum OLTrackerError {
     #[error("failed to build tracker state: {0}")]
     BuildStateFailed(String),
 
+    /// The startup endpoint has not confirmed the last persisted epoch.
+    #[error(
+        "OL confirmed epoch {remote} is behind stored EE account epoch {stored}; wait for OL to catch up before restarting EE"
+    )]
+    StartupOlBehind { remote: u32, stored: u32 },
+
+    /// The startup endpoint reports a different commitment at the stored epoch.
+    #[error("OL confirmed commitment conflicts with stored EE account epoch {epoch}")]
+    StartupOlConflict { epoch: u32 },
+
     /// No common fork point found between local chain and OL chain.
     /// This is a FATAL error indicating complete chain divergence.
     /// Recovery requires manual intervention: wipe DB and resync from genesis.
@@ -68,6 +78,8 @@ impl OLTrackerError {
             // All others are potentially recoverable
             OLTrackerError::Storage(_)
             | OLTrackerError::OLClient(_)
+            | OLTrackerError::StartupOlBehind { .. }
+            | OLTrackerError::StartupOlConflict { .. }
             | OLTrackerError::BuildStateFailed(_)
             | OLTrackerError::MissingBlock { .. }
             | OLTrackerError::Other(_) => true,
