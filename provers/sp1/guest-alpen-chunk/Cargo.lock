@@ -2033,6 +2033,7 @@ dependencies = [
  "p256 0.14.0",
  "ripemd 0.2.0",
  "sha2 0.11.1",
+ "substrate-bn",
  "thiserror 2.0.21",
  "typeid",
 ]
@@ -2307,6 +2308,7 @@ dependencies = [
  "alpen-params",
  "alpen-proof-chunk",
  "alpen-reth-bls-crypto",
+ "evm2",
  "serde_json",
  "zkaleido-sp1-guest-env",
 ]
@@ -4257,7 +4259,7 @@ dependencies = [
 [[package]]
 name = "rsp-mpt"
 version = "0.1.0"
-source = "git+https://github.com/succinctlabs/rsp?rev=18144f3fb51856d15fede0074a8e4444dbf3388d#18144f3fb51856d15fede0074a8e4444dbf3388d"
+source = "git+https://github.com/succinctlabs/rsp?rev=f6fa125c8c739159404ee40de4a52b16004b0faf#f6fa125c8c739159404ee40de4a52b16004b0faf"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",
@@ -5223,7 +5225,7 @@ dependencies = [
 [[package]]
 name = "substrate-bn"
 version = "0.6.0"
-source = "git+https://github.com/sp1-patches/bn?tag=patch-0.6.0-sp1-6.10.0-substrate-bn#ab4d0085567695967cf34c23b3090f1ae02a03d1"
+source = "git+https://github.com/sp1-patches/bn?tag=patch-0.6.0-sp1-6.10.0-substrate-bn-r1#2bc7d524f4e799031701dd7e31c1d7b0011cdfc4"
 dependencies = [
  "bytemuck",
  "byteorder",

@@ -4252,7 +4252,7 @@ dependencies = [
 [[package]]
 name = "rsp-mpt"
 version = "0.1.0"
-source = "git+https://github.com/succinctlabs/rsp?rev=18144f3fb51856d15fede0074a8e4444dbf3388d#18144f3fb51856d15fede0074a8e4444dbf3388d"
+source = "git+https://github.com/succinctlabs/rsp?rev=f6fa125c8c739159404ee40de4a52b16004b0faf#f6fa125c8c739159404ee40de4a52b16004b0faf"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",

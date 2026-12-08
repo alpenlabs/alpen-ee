@@ -254,8 +254,8 @@ reth-trie = { git = "https://github.com/paradigmxyz/reth", tag = "v2.11.0", feat
 ] }
 reth-trie-common = { git = "https://github.com/paradigmxyz/reth", tag = "v2.11.0", default-features = false }
 
-rsp-client-executor = { git = "https://github.com/succinctlabs/rsp", rev = "18144f3fb51856d15fede0074a8e4444dbf3388d" }
-rsp-mpt = { git = "https://github.com/succinctlabs/rsp", rev = "18144f3fb51856d15fede0074a8e4444dbf3388d" }
+rsp-client-executor = { git = "https://github.com/succinctlabs/rsp", rev = "f6fa125c8c739159404ee40de4a52b16004b0faf" }
+rsp-mpt = { git = "https://github.com/succinctlabs/rsp", rev = "f6fa125c8c739159404ee40de4a52b16004b0faf" }
 sp1-build = "6.10.0"
 sp1-sdk = "6.10.0"
 sp1-verifier = "6.10.0"
