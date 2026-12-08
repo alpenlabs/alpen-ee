@@ -4,7 +4,10 @@ use alpen_storage_api::Storage;
 use strata_identifiers::EpochCommitment;
 use tracing::info;
 
-use crate::error::{OLTrackerError, Result};
+use crate::{
+    error::{OLTrackerError, Result},
+    service::EpochTrackingMode,
+};
 
 /// Internal State of the OL tracker.
 #[derive(Debug, Clone)]
@@ -67,8 +70,9 @@ impl OLTrackerState {
 
 /// Initialized [`OLTrackerState`] from storage
 pub async fn init_ol_tracker_state<TStorage>(
-    ol_chain_status: OLChainStatus,
+    mut ol_chain_status: OLChainStatus,
     storage: &TStorage,
+    tracking_mode: EpochTrackingMode,
 ) -> Result<OLTrackerState>
 where
     TStorage: Storage,
@@ -77,6 +81,29 @@ where
         // nothing in storage, expected at least genesis epoch info to be present
         return Err(OLTrackerError::MissingGenesisEpoch);
     };
+
+    if tracking_mode == EpochTrackingMode::Latest {
+        // Match the dev/test tracking view used by the running tracker.
+        ol_chain_status.confirmed = ol_chain_status.latest;
+        ol_chain_status.finalized = ol_chain_status.latest;
+    }
+
+    // The stored snapshot is the append frontier, not a finality watermark.
+    // Starting from an older confirmed snapshot would replay epochs on top of
+    // this frontier. Refuse startup until the new OL endpoint catches up.
+    let stored = best_state.epoch_commitment();
+    let remote = ol_chain_status.confirmed();
+    if remote.epoch() < stored.epoch() {
+        return Err(OLTrackerError::StartupOlBehind {
+            remote: remote.epoch(),
+            stored: stored.epoch(),
+        });
+    }
+    if remote.epoch() == stored.epoch() && remote != stored {
+        return Err(OLTrackerError::StartupOlConflict {
+            epoch: stored.epoch(),
+        });
+    }
 
     info!(?best_state, "Building tracker state during init");
     build_tracker_state(best_state, &ol_chain_status, storage).await
@@ -128,6 +155,62 @@ mod tests {
 
     use super::*;
     use crate::test_utils::*;
+
+    #[tokio::test]
+    async fn startup_does_not_rewind_to_a_lagging_ol_endpoint() {
+        let chain = create_epochs(&[100, 101, 102, 103]);
+        let mut storage = MockStorage::new();
+        let tip = chain[3].clone();
+        storage
+            .expect_best_ee_account_state()
+            .returning(move || Ok(Some(tip.clone())));
+        setup_mock_storage_with_chain(&mut storage, chain.clone());
+
+        for lower_epoch in [0_u32, 1] {
+            let lower = *chain[lower_epoch as usize].epoch_commitment();
+            let status = OLChainStatus {
+                tip: lower.to_block_commitment(),
+                latest: lower,
+                confirmed: lower,
+                finalized: lower,
+            };
+            let error = init_ol_tracker_state(status, &storage, EpochTrackingMode::Confirmed)
+                .await
+                .unwrap_err();
+            assert!(matches!(
+                error,
+                OLTrackerError::StartupOlBehind { remote, stored: 3 } if remote == lower_epoch
+            ));
+        }
+
+        let conflicting = make_epoch_commitment(3, 30, 203);
+        let finalized = *chain[2].epoch_commitment();
+        let status = OLChainStatus {
+            tip: conflicting.to_block_commitment(),
+            latest: conflicting,
+            confirmed: conflicting,
+            finalized,
+        };
+        assert!(matches!(
+            init_ol_tracker_state(status, &storage, EpochTrackingMode::Confirmed)
+                .await
+                .unwrap_err(),
+            OLTrackerError::StartupOlConflict { epoch: 3 }
+        ));
+
+        let confirmed = *chain[3].epoch_commitment();
+        let status = OLChainStatus {
+            tip: confirmed.to_block_commitment(),
+            latest: confirmed,
+            confirmed,
+            finalized,
+        };
+        let recovered = init_ol_tracker_state(status, &storage, EpochTrackingMode::Confirmed)
+            .await
+            .unwrap();
+        assert_eq!(recovered.best_ol_epoch(), &confirmed);
+        assert_eq!(recovered.finalized_ol_epoch(), &finalized);
+    }
 
     mod effective_account_state_tests {
         use super::*;
