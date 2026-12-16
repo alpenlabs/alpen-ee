@@ -55,6 +55,22 @@ ignore = [
   # Revisit when reth, alloy and sp1 move to elliptic-curve 0.14.
   "RUSTSEC-2026-0387",
 
+  # RUSTSEC-2026-0620 (curve25519-dalek 4.1.3)
+  # The AVX-512 backend can get scalar multiplication on an attacker-chosen
+  # point wrong. Our nightly toolchain turns that backend on when the CPU has
+  # AVX-512 IFMA and VL. Only 5.1.0 is patched, and ed25519-dalek 2 (via enr
+  # and libp2p-identity) and sp1-curves 6.10.0 pin 4.x, so no bump clears it.
+  # Only scalar multiplication is affected. None of our uses is harmed:
+  #   - enr verifies peers' ed25519 records. The worst case is that a valid
+  #     signature under the peer's own key looks invalid, so we drop that
+  #     peer's record. Our node key is secp256k1 and never signs with ed25519.
+  #   - discv5, reth-discv5 and multiaddr use libp2p-identity only to convert
+  #     and parse keys and peer ids. They verify nothing with it.
+  #   - sp1-curves decompresses, adds and doubles points for the ED_ADD
+  #     syscalls, but never multiplies by a scalar.
+  # Revisit when reth and sp1 move to curve25519-dalek 5.1.
+  "RUSTSEC-2026-0620",
+
   # zstd 0.13.3, zstd-safe 7.2.4 and zstd-sys 2.0.16
   # Reached through reth v2.2.0 (reth-zstd-compressors, reth-nippy-jar,
   # async-compression in reth-downloaders) and sp1-sdk 6.10.0, in the node and
