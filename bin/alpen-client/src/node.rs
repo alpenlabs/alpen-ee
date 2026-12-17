@@ -48,6 +48,7 @@ use strata_identifiers::{EpochCommitment, OLBlockId};
 use tokio::{
     runtime::Handle,
     sync::{mpsc, watch},
+    time::sleep,
 };
 use tracing::{info, info_span, warn, Instrument};
 
@@ -62,6 +63,14 @@ use crate::{
     service_executor::ServiceExecutor,
     services,
 };
+
+/// First delay between retries while waiting for the OL endpoint to catch up
+/// with the persisted EE state at startup.
+const OL_CATCHUP_INITIAL_BACKOFF: Duration = Duration::from_secs(1);
+
+/// Upper bound on the startup OL catch-up retry delay. The delay doubles on
+/// each retry until it reaches this value.
+const OL_CATCHUP_MAX_BACKOFF: Duration = Duration::from_secs(30);
 
 pub(crate) async fn launch(
     builder: WithLaunchContext<NodeBuilder<reth_db::DatabaseEnv, ChainSpec>>,
@@ -217,6 +226,7 @@ async fn bootstrap_node(
     // Keep EE out of service while the replacement OL endpoint is behind the
     // persisted account state. A lagging endpoint is not a request to rewind.
     let mut recovery_floor = None;
+    let mut backoff = OL_CATCHUP_INITIAL_BACKOFF;
     let ol_tracker_state = loop {
         let ol_chain_status = chain_status_checked(ol_client.as_ref())
             .instrument(info_span!("chain_status_check", component = "alpen"))
@@ -254,7 +264,8 @@ async fn bootstrap_node(
             }
             Err(err) => return Err(err).context("could not initialize OL tracker state"),
         }
-        tokio::time::sleep(Duration::from_secs(10)).await;
+        sleep(backoff).await;
+        backoff = (backoff * 2).min(OL_CATCHUP_MAX_BACKOFF);
     };
 
     let ol_tracker = services::ol_tracker::start_ol_tracker_service(
