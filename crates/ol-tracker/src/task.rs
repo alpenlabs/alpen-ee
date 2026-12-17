@@ -158,6 +158,12 @@ pub(crate) async fn track_ol_state(
             expected_prev = *epoch_summary.epoch();
         }
 
+        // OL can report a newer confirmed epoch while its finalized view is
+        // stale. Extending the same chain must not lower verified finality.
+        if effective_ol_status.finalized.epoch() < state.finalized_ol_epoch().epoch() {
+            effective_ol_status.finalized = *state.finalized_ol_epoch();
+        }
+
         // maybe stream all missing epochs ?
         return Ok(TrackOLAction::Extend(
             epoch_operations,
@@ -449,7 +455,7 @@ mod tests {
             let local_chain = create_epochs(&[100, 101, 102]);
             let remote_chain = create_epochs(&[100, 101, 102, 103, 104, 105]);
 
-            let state = OLTrackerState::new(local_chain[2].clone(), local_chain[0].clone());
+            let state = OLTrackerState::new(local_chain[2].clone(), local_chain[1].clone());
 
             let mut mock_client = MockOLClient::new();
 
@@ -469,7 +475,8 @@ mod tests {
                 .unwrap();
 
             match result {
-                TrackOLAction::Extend(ops, _status) => {
+                TrackOLAction::Extend(ops, status) => {
+                    assert_eq!(status.finalized(), local_chain[1].epoch_commitment());
                     assert_eq!(ops.len(), 3);
                     assert_eq!(ops[0].epoch.epoch(), 3);
                     assert_eq!(ops[1].epoch.epoch(), 4);
