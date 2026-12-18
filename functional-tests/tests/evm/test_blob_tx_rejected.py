@@ -1,7 +1,6 @@
 """Test that EIP-4844 blob transactions are rejected."""
 
 import logging
-import random
 
 import flexitest
 from eth_abi import abi
@@ -37,8 +36,7 @@ class TestBlobTransactionRejected(AlpenClientTest):
         ee_sequencer = self.get_service(ServiceType.AlpenSequencer)
         rpc = ee_sequencer.create_rpc()
 
-        private_key = hex(random.getrandbits(256))
-        account = Account.from_key(private_key)
+        account = Account.create()
 
         nonce = int(rpc.eth_getTransactionCount(account.address, "latest"), 16)
 
