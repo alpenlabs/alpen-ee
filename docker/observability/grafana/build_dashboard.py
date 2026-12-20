@@ -43,6 +43,9 @@ COMPOSE_SELECTOR = 'instance=~"$instance"'  # the node picked at the top of the 
 COMPOSE_LOG_SELECTOR = '{service="alpen-client", container=~"$container"}'
 I = "{" + COMPOSE_SELECTOR + "}"
 RATE = "[$__rate_interval]"
+# The app container in the strata-ee chart: "alpen-client" on the sequencer,
+# "alpen-client-fullnode-<n>" on fullnodes. Never the shm-exporter sidecar.
+APP_CONTAINER = 'container=~"alpen-client.*"'
 
 
 COMPOSE_LOGS_DESC = "Container stdout shipped by Alloy. Nothing here until the logs profile runs."
@@ -436,7 +439,7 @@ def quant(metric_suffix, quantile, legend, extra=""):
 
 # ------------------------------------------------------------- sections ---
 
-def build():
+def build(cluster=False):
     panels = []
     y = 0
 
@@ -612,6 +615,24 @@ def build():
         rate_q("proof_status_checks_total", "{{status}} /min", mul=60, by="status"),
     ], grid(16, y, 8, 8), desc="What the lifecycle found when it asked the prover about a batch, per minute.", decimals=1, stack=True))
     y += 8
+    if cluster:
+        # Kubernetes only: the /dev/shm exporter sidecar (deployments strata-ee
+        # chart >= 1.16.0, shm.exporter.enabled) and cAdvisor/kube-state-metrics
+        # do not exist in the compose stack.
+        panels.append(timeseries("/dev/shm used vs size", [
+            target(f"alpen_ee_shm_used_bytes{{{sel()}}}", "used"),
+            target(f"alpen_ee_shm_size_bytes{{{sel()}}}", "size"),
+        ], grid(0, y, 12, 8), unit="bytes", fill=0, desc=(
+            "The memory-backed /dev/shm the SP1 prover writes to. At size the prover dies with SIGBUS and proofs "
+            "stall, while the memory panel can still look healthy: the two are independent limits. "
+            "Only the sequencer runs the exporter, so this is empty for fullnodes.")))
+        panels.append(timeseries("Memory working set", [
+            target(f'container_memory_working_set_bytes{{{sel(APP_CONTAINER)}}}', "working set"),
+            target(f'kube_pod_container_resource_limits{{{sel(APP_CONTAINER, resource="memory")}}}', "limit"),
+        ], grid(12, y, 12, 8), unit="bytes", fill=0, desc=(
+            "The alpen-client container's working set (what the OOM killer checks) against its limit. "
+            "It does not reliably include /dev/shm, so read it next to the /dev/shm panel.")))
+        y += 8
 
     # --- OL submission
     panels.append(row("Submission to the OL", y)); y += 1
@@ -793,7 +814,7 @@ def main():
     ap.add_argument("--out", type=Path, help="output path (default: dashboards/<uid>.json or stdout for cluster)")
     args = ap.parse_args()
 
-    dash = build()
+    dash = build(cluster=args.target == "cluster")
     if args.target == "compose":
         out = args.out or OUT
         out.parent.mkdir(parents=True, exist_ok=True)
