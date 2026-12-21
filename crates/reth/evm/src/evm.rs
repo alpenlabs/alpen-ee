@@ -29,9 +29,12 @@ use crate::{
 /// (whose real execution must still fit the block) while turning the otherwise balance-bounded
 /// per-tx work into a small constant factor of block work.
 ///
+/// RPC calls run under this bound too, and it is the only per-tx bound they have. The node's
+/// RPC lowers `--rpc.gascap` to it, so a call that omits `gas` is not rejected.
+///
 /// NOTE(fee-model, calibration): tune against the maximum realistic DA headroom
 /// (`da_rate * diff_size / base_fee`) for a block-filling storage-heavy transaction.
-const TX_GAS_LIMIT_BLOCK_MULTIPLE: u64 = 4;
+pub const TX_GAS_LIMIT_BLOCK_MULTIPLE: u64 = 4;
 
 /// Custom EVM configuration.
 ///
