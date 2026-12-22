@@ -1,14 +1,18 @@
 use core::future::Future;
 
+use alloy_consensus::BlockHeader;
 use alloy_network::TransactionBuilder;
 use alloy_primitives::U256;
-use alloy_rpc_types_eth::{state::StateOverride, BlockId};
+use alloy_rpc_types_eth::{state::StateOverride, AccessListResult, BlockId};
+use alpen_reth_evm::evm::TX_GAS_LIMIT_BLOCK_MULTIPLE;
+use reth_evm::revm::context::Block;
 use reth_rpc_convert::{RpcConvert, RpcTxReq};
 use reth_rpc_eth_api::{
     helpers::{estimate::EstimateCall, Call, EthCall, LoadPendingBlock, LoadState, SpawnBlocking},
     EthApiTypes, FromEvmError, RpcNodeCore,
 };
 use reth_rpc_eth_types::EthApiError;
+use reth_storage_api::BlockReaderIdExt;
 
 use crate::{eth::fees::da_fee_to_gas, AlpenEthApi};
 
@@ -26,6 +30,41 @@ where
     EthApiError: FromEvmError<N::Evm>,
     Rpc: RpcConvert<Primitives = N::Primitives, Error = EthApiError, Evm = N::Evm>,
 {
+    /// Builds the access list as reth does, with the request's `gas` first lowered to
+    /// `--rpc.gascap` and to the EVM's per-tx cap at the target block.
+    ///
+    /// Unlike `eth_call`, reth's `create_access_list_with` never applies `--rpc.gascap`. A
+    /// request with `gas` above the EVM's per-tx cap would then fail with "intrinsic gas too
+    /// high" instead of running at the limit.
+    ///
+    /// NOTE(reth-upgrade): reth 2.11 applies `--rpc.gascap` itself, through
+    /// `prepare_call_env`. Drop this override once the node is on it.
+    async fn create_access_list_at(
+        &self,
+        mut request: RpcTxReq<<Self::RpcConvert as RpcConvert>::Network>,
+        block_number: Option<BlockId>,
+        state_override: Option<StateOverride>,
+    ) -> Result<AccessListResult, Self::Error> {
+        let (evm_env, at) = self.evm_env_at(block_number.unwrap_or_default()).await?;
+
+        let gas_cap = self.inner.eth_api().gas_cap();
+        if gas_cap != 0 {
+            let gas_cap = evm_bounded_gas_cap(gas_cap, evm_env.block_env.gas_limit());
+            if request
+                .as_ref()
+                .gas_limit()
+                .is_some_and(|gas| gas > gas_cap)
+            {
+                request.as_mut().set_gas_limit(gas_cap);
+            }
+        }
+
+        self.spawn_blocking_io_fut(async move |this| {
+            this.create_access_list_with(evm_env, at, request, state_override)
+                .await
+        })
+        .await
+    }
 }
 
 impl<N, Rpc> AlpenEthApi<N, Rpc>
@@ -142,9 +181,18 @@ where
     EthApiError: FromEvmError<N::Evm>,
     Rpc: RpcConvert<Primitives = N::Primitives, Error = EthApiError, Evm = N::Evm>,
 {
-    #[inline]
+    /// Returns `--rpc.gascap`, lowered to the per-tx gas cap the EVM enforces at the latest
+    /// block.
+    ///
+    /// reth runs a call that omits `gas` at this limit. The EVM rejects any tx above
+    /// [`TX_GAS_LIMIT_BLOCK_MULTIPLE`] times the block gas limit before it runs, so a larger
+    /// limit would make every such call fail with "intrinsic gas too high".
     fn call_gas_limit(&self) -> u64 {
-        self.inner.eth_api().gas_cap()
+        let gas_cap = self.inner.eth_api().gas_cap();
+        match self.provider().latest_header() {
+            Ok(Some(header)) => evm_bounded_gas_cap(gas_cap, header.gas_limit()),
+            _ => gas_cap,
+        }
     }
 
     #[inline]
@@ -155,5 +203,31 @@ where
     #[inline]
     fn evm_memory_limit(&self) -> u64 {
         self.inner.eth_api().evm_memory_limit()
+    }
+}
+
+/// Lowers `gas_cap` to the per-tx gas cap the EVM enforces for a block with
+/// `block_gas_limit`.
+fn evm_bounded_gas_cap(gas_cap: u64, block_gas_limit: u64) -> u64 {
+    gas_cap.min(block_gas_limit.saturating_mul(TX_GAS_LIMIT_BLOCK_MULTIPLE))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::evm_bounded_gas_cap;
+
+    const BLOCK_GAS_LIMIT: u64 = 36_000_000;
+
+    #[test]
+    fn gas_cap_above_evm_cap_is_lowered() {
+        assert_eq!(
+            evm_bounded_gas_cap(600_000_000, BLOCK_GAS_LIMIT),
+            144_000_000
+        );
+    }
+
+    #[test]
+    fn gas_cap_below_evm_cap_is_kept() {
+        assert_eq!(evm_bounded_gas_cap(50_000_000, BLOCK_GAS_LIMIT), 50_000_000);
     }
 }
