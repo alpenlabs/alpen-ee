@@ -444,7 +444,7 @@ Each prover task row records the key of the program that proves it. Rows written
 
 **Rotations**: a consumed rotation activates the spec version of the entry whose acct key it names. A rotation to a key that no entry has stops block building before the consuming block is built, until that program is configured and the sequencer restarts.
 
-**Input layouts**: a guest reads its private inputs in the layout of the release it was built from, so the prover builds each version's inputs in the layout of the guest released for that version. `v1` inputs take the `v0.4.0` layout, so under `sp1` the `v1` entry must be the `v0.4.0` release guests. `v2` inputs take the layout of this source. The `native` backend runs this source's checks for every version, but reads each version's layout, so both backends get the same inputs.
+**Input layouts**: a guest reads its private inputs in the layout of the release it was built from, so the prover builds each version's inputs in the layout of the guest released for that version. `v1` inputs take the `v0.4.0` layout, so under `sp1` the `v1` entry must be the `v0.4.0` release guests. `v2` and `v3` inputs take the layout of this source, which the `v0.5.2` release `v2` guests read too. The `native` backend runs this source's checks for every version, but reads each version's layout, so both backends get the same inputs.
 
 Proofs and prover tasks live in a dedicated MDBX instance, separate from OL storage.
 
@@ -797,9 +797,9 @@ backend = "sp1"
 # One entry per resident program, naming the spec version it proves; at least
 # one is required. Each batch's proof request goes to the entry whose acct key
 # the OL will check that batch against, so the chain stalls if no entry has
-# that key. The guests built from this tree are v2.
+# that key. The guests built from this tree are v3.
 [[sequencer.prover.programs]]
-spec_version = "v2"
+spec_version = "v3"
 chunk_path = "/app/elfs/sp1/guest-alpen-chunk.elf"
 acct_path = "/app/elfs/sp1/guest-alpen-acct.elf"
 

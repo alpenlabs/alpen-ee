@@ -1,4 +1,4 @@
-use reth_evm::{eth::EthEvmContext, Database};
+use reth_evm::Database;
 use revm::{
     context::{BlockEnv, ContextSetters, TxEnv},
     context_interface::{
@@ -11,7 +11,7 @@ use revm::{
     DatabaseCommit, ExecuteCommitEvm, ExecuteEvm,
 };
 
-use crate::apis::{handler::AlpenRevmHandler, AlpenAlloyEvm};
+use crate::apis::{handler::AlpenRevmHandler, AlpenAlloyEvm, AlpenEvmContext};
 
 impl<DB, INSP> ExecuteEvm for AlpenAlloyEvm<DB, INSP>
 where
@@ -62,7 +62,7 @@ where
 impl<DB, INSP> InspectEvm for AlpenAlloyEvm<DB, INSP>
 where
     DB: Database,
-    INSP: Inspector<EthEvmContext<DB>>,
+    INSP: Inspector<AlpenEvmContext<DB>>,
 {
     type Inspector = INSP;
 
@@ -81,6 +81,6 @@ where
 impl<DB, INSP> InspectCommitEvm for AlpenAlloyEvm<DB, INSP>
 where
     DB: Database + DatabaseCommit,
-    INSP: Inspector<EthEvmContext<DB>>,
+    INSP: Inspector<AlpenEvmContext<DB>>,
 {
 }

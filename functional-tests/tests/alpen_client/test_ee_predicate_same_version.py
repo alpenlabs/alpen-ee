@@ -1,21 +1,21 @@
 """EE rotates to a new key without changing its spec version.
 
 A guest fix that keeps the rules gets a new key, not a new version. The chain
-launches on the v2 program, and an admin `PredicateUpdate` names a second v2
+launches on the v3 program, and an admin `PredicateUpdate` names a second v3
 program's key. A consumed rotation activates the version of the program its
-key belongs to, so the chain stays on V2. The update carrying the rotation is
+key belongs to, so the chain stays on V3. The update carrying the rotation is
 proved under the old key, and the updates after it under the new one, so the
-sequencer has to route each batch by key: both programs prove V2.
+sequencer has to route each batch by key: both programs prove V3.
 
 Checks that:
 
 - `update_vk` moves to the second program's key,
 - a further update settles under that key,
-- every block, before and after the rotation, is stamped V2 on both the
+- every block, before and after the rotation, is stamped V3 on both the
   sequencer and the full node, and the two agree on the tip.
 
-The second v2 program only exists under the native prover, since a build
-produces one v2 guest pair.
+The second v3 program only exists under the native prover, since a build
+produces one v3 guest pair.
 """
 
 import logging
@@ -46,7 +46,7 @@ POST_ROTATION_UPDATE_TIMEOUT_SECONDS = 240
 GENESIS_ACCT_PREDICATE = PROVER.genesis_predicate
 REKEYED_ACCT_PREDICATE = PROVER.rotation_target_predicate
 
-EXPECTED_SPEC_VERSION = 2
+EXPECTED_SPEC_VERSION = 3
 
 
 def _spec_version_of(block: dict) -> int:
@@ -80,7 +80,7 @@ class TestEePredicateSameVersion(BaseTest):
                 admin_confirmation_depth=2,
                 fund_test_cli_wallet=True,
                 batch_sealing_block_count=BATCH_SEALING_BLOCK_COUNT,
-                # Two v2 programs with different keys. Both are resident from
+                # Two v3 programs with different keys. Both are resident from
                 # startup, and each batch goes to the one whose key OL will
                 # check it against.
                 prover=PROVER,
@@ -119,7 +119,7 @@ class TestEePredicateSameVersion(BaseTest):
             f"expected initial update_vk {GENESIS_ACCT_PREDICATE!r}, got {initial_vk!r}"
         )
 
-        # --- Rotate to the second v2 program's key ---------------------------
+        # --- Rotate to the second v3 program's key ---------------------------
         result = create_ee_predicate_update(
             seq_no=1,
             predicate=REKEYED_ACCT_PREDICATE,
@@ -143,7 +143,7 @@ class TestEePredicateSameVersion(BaseTest):
         #
         # The update carrying the rotation was checked against the old key.
         # Only a later one shows the sequencer proved past the rotation with
-        # the second program, although both programs prove v2.
+        # the second program, although both programs prove v3.
         wait_until_with_value(
             fetch_account_and_mine,
             lambda account: account["seq_no"] > rotated["seq_no"],

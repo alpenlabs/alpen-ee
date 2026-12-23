@@ -1,6 +1,6 @@
 //! Perf inputs for the alpen-chunk SP1 guest.
 //!
-//! Proves a checked-in workload as one chunk. The `mixed` workload is 100 V2
+//! Proves a checked-in workload as one chunk. The `mixed` workload is 100 V3
 //! blocks of transfers, token and pool calls, bridge-outs, precompile calls
 //! and deposits; the `precompiles` workload is ten blocks that each call
 //! every precompile. The inputs come from [`build_workload_chunk`], the
@@ -19,7 +19,7 @@ use zkaleido::{ExecutionSummary, ProofReceiptWithMetadata, ZkVmHost, ZkVmProgram
 
 /// The spec version the workload's blocks are stamped with and the guests
 /// prove under.
-pub(super) const PERF_SPEC_VERSION: AlpenSpecId = AlpenSpecId::V2;
+pub(super) const PERF_SPEC_VERSION: AlpenSpecId = AlpenSpecId::V3;
 
 /// The dev-network params the workload was generated with, the same ones the
 /// SP1 guests bake in.
