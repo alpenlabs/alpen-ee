@@ -67,6 +67,13 @@ pub enum AlpenSpecId {
 }
 
 impl AlpenSpecId {
+    /// Returns the newest version this binary knows.
+    pub fn latest() -> Self {
+        known_versions()
+            .last()
+            .expect("the genesis version always exists")
+    }
+
     /// Returns the version that succeeds this one in discriminant order.
     ///
     /// Errs with the raw id (mirroring [`TryFrom<u16>`]) when this binary has
@@ -348,6 +355,7 @@ mod tests {
         assert_eq!(AlpenSpecId::V1.successor(), Ok(AlpenSpecId::V2));
         assert_eq!(AlpenSpecId::V2.successor(), Ok(AlpenSpecId::V3));
         assert_eq!(AlpenSpecId::V3.successor(), Err(4));
+        assert_eq!(AlpenSpecId::latest(), AlpenSpecId::V3);
     }
 
     #[test]

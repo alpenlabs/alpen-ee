@@ -22,8 +22,9 @@
 //! On the re-execution paths the context methods decode the stamp from the block or payload
 //! `extra_data`, and a stamp that does not decode fails the block. On the build path the caller
 //! passes the stamp in. [`AlpenBlockExecutorFactory::create_executor`] then sets the stamp's DA
-//! rate on the EVM (a V0 stamp has none, so V0 blocks charge no DA fee), and
-//! [`AlpenBlockAssembler`] writes the same stamp into the header it builds. So the charge always
+//! rate on the EVM (a V0 stamp has none, so V0 blocks charge no DA fee) and gives it the
+//! precompiles of the stamp's version. [`AlpenBlockAssembler`] writes the same stamp
+//! into the header it builds. So the charge always
 //! sees the block's committed rate with no per-call-site plumbing, and a built block cannot claim a
 //! rate other than the one it charged. Deriving the rate in `evm_for_block` alone is *not*
 //! sufficient: the engine validator builds its EVM via `evm_with_env` + `create_executor` and never
@@ -83,7 +84,7 @@ use revm::{context::Block as _, Inspector};
 use revm_primitives::U256;
 use strata_bridge_params::BridgeParams;
 
-use crate::evm::AlpenEvmFactory;
+use crate::{evm::AlpenEvmFactory, precompiles::create_precompiles_map};
 
 /// The inner reth Ethereum EVM config specialised with the Alpen EVM factory.
 type Inner = EthEvmConfig<ChainSpec, AlpenEvmFactory>;
@@ -133,11 +134,12 @@ impl AlpenBlockExecutionCtx<'_> {
     }
 }
 
-/// Block executor factory that stamps the per-block DA rate onto the EVM before execution.
+/// Block executor factory that applies the block's stamp to the EVM before execution.
 ///
 /// Wraps reth's `EthBlockExecutorFactory`: the block's stamp travels in
-/// [`AlpenBlockExecutionCtx`], and its DA rate is applied to the EVM in
-/// [`create_executor`](Self::create_executor); everything else delegates unchanged.
+/// [`AlpenBlockExecutionCtx`]. [`create_executor`](Self::create_executor) sets its DA rate on
+/// the EVM and gives it its version's precompiles ([`create_precompiles_map`]); everything else
+/// delegates unchanged.
 #[derive(Debug, Clone)]
 pub struct AlpenBlockExecutorFactory {
     inner: InnerBef,
@@ -166,8 +168,15 @@ impl BlockExecutorFactory for AlpenBlockExecutorFactory {
         I: Inspector<<Self::EvmFactory as EvmFactory>::Context<DB>>,
     {
         // The one chokepoint: every block execution path reaches `create_executor`, so the
-        // committed rate is applied here regardless of how the EVM was created.
+        // committed rate and the version's precompile set are applied here regardless of how
+        // the EVM was created.
         evm.set_da_rate(U256::from(ctx.header_extra.da_rate().unwrap_or(0)));
+        let spec = evm.cfg_env().spec;
+        *evm.precompiles_mut() = create_precompiles_map(
+            ctx.header_extra.spec_version(),
+            spec,
+            *self.evm_factory().bridge_params(),
+        );
         AlpenBlockExecutor {
             inner: self.inner.create_executor(evm, ctx.inner),
         }
