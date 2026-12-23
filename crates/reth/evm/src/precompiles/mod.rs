@@ -2,11 +2,12 @@ use alpen_params::AlpenSpecId;
 use alpen_primitives::BRIDGEOUT_PRECOMPILE_ADDRESS;
 use reth_evm::precompiles::{DynPrecompile, PrecompilesMap};
 use revm::precompile::{kzg_point_evaluation, PrecompileId, PrecompileSpecId, Precompiles};
-use revm_primitives::{hardfork::SpecId, Address};
+use revm_primitives::Address;
 use strata_bridge_params::BridgeParams;
 
-use crate::constants::{
-    BRIDGEOUT_PRECOMPILE_ID, SCHNORR_PRECOMPILE_ADDRESS, SLH_DSA_PRECOMPILE_ADDRESS,
+use crate::{
+    constants::{BRIDGEOUT_PRECOMPILE_ID, SCHNORR_PRECOMPILE_ADDRESS, SLH_DSA_PRECOMPILE_ADDRESS},
+    spec::AlpenEvmSpec,
 };
 
 mod bridge;
@@ -18,25 +19,16 @@ mod slh_dsa;
 /// KZG point evaluation checks blob commitments, and Alpen rejects blob transactions.
 const EXCLUDED_ETHEREUM_PRECOMPILES: [Address; 1] = [kzg_point_evaluation::ADDRESS];
 
-/// Creates the precompiles of Alpen spec `version`, running the Ethereum fork `spec`.
+/// Creates the precompiles of an EVM running `spec`.
 ///
 /// Ethereum's precompiles come from the fork, minus `EXCLUDED_ETHEREUM_PRECOMPILES`, and
 /// Alpen's own from the version. A version that moves to a new fork picks up that fork's new
 /// precompiles on its own. Each one still needs its proving cost checked in the chunk guest,
 /// which is why the tests list every version's precompiles.
-///
-/// `spec` is the fork of `version`'s chain spec, which both callers already hold. Block
-/// execution builds the set from the block's version in
-/// [`create_executor`](crate::config::AlpenBlockExecutorFactory). EVM creation only knows the
-/// fork, so [`AlpenEvmFactory`](crate::evm::AlpenEvmFactory) builds the newest version's set,
-/// and that is the one RPC calls run with.
-pub fn create_precompiles_map(
-    version: AlpenSpecId,
-    spec: SpecId,
-    bridge_params: BridgeParams,
-) -> PrecompilesMap {
-    let mut precompiles =
-        PrecompilesMap::from_static(Precompiles::new(PrecompileSpecId::from_spec_id(spec)));
+pub fn create_precompiles_map(spec: AlpenEvmSpec, bridge_params: BridgeParams) -> PrecompilesMap {
+    let mut precompiles = PrecompilesMap::from_static(Precompiles::new(
+        PrecompileSpecId::from_spec_id(spec.fork()),
+    ));
 
     for address in EXCLUDED_ETHEREUM_PRECOMPILES {
         precompiles.apply_precompile(&address, |_| None);
@@ -58,7 +50,7 @@ pub fn create_precompiles_map(
         ),
     ]);
 
-    if version >= AlpenSpecId::V3 {
+    if spec.version() >= AlpenSpecId::V3 {
         precompiles
             .extend_precompiles([(SLH_DSA_PRECOMPILE_ADDRESS, slh_dsa::slh_dsa_verification())]);
     }
@@ -131,9 +123,9 @@ mod tests {
             .clone()
     }
 
-    /// Returns whether an EVM built under `version` without a block, the way RPC builds it,
-    /// has the SLH-DSA verifier.
-    fn rpc_evm_has_slh_dsa(version: AlpenSpecId) -> bool {
+    /// Returns the addresses of the precompiles an EVM built under `version` from an env alone
+    /// has, the way RPC builds it.
+    fn rpc_precompile_addresses(version: AlpenSpecId) -> BTreeSet<Address> {
         let params: AlpenParams =
             serde_json::from_str(DEV_PARAMS_JSON).expect("dev params should parse");
         let config = AlpenEvmConfig::new(&params, version);
@@ -143,16 +135,23 @@ mod tests {
         config
             .evm_with_env(EmptyDB::new(), evm_env)
             .precompiles()
-            .get(&SLH_DSA_PRECOMPILE_ADDRESS)
-            .is_some()
+            .addresses()
+            .copied()
+            .collect()
     }
 
-    /// RPC never learns the block's version, so its EVM runs the newest version's Alpen
-    /// precompiles on the block's fork, even for blocks that don't have them.
+    /// The env carries the version, so an EVM that never reaches `create_executor`, such as
+    /// an RPC call's, has exactly the set its block executes with.
     #[test]
-    fn rpc_evms_have_the_newest_versions_precompiles() {
+    fn rpc_evms_have_their_blocks_precompiles() {
         for version in iter::successors(Some(AlpenSpecId::V0), |version| version.successor().ok()) {
-            assert!(rpc_evm_has_slh_dsa(version), "{version:?}");
+            let block_addresses: BTreeSet<Address> =
+                precompiles_of(version).addresses().copied().collect();
+            assert_eq!(
+                rpc_precompile_addresses(version),
+                block_addresses,
+                "{version:?}"
+            );
         }
     }
 

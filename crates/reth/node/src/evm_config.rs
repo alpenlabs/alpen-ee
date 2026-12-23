@@ -318,6 +318,7 @@ pub(crate) fn test_params(evm_spec: EvmSpec) -> AlpenParams {
 mod tests {
     use alloy_primitives::Bytes;
     use alpen_params::{AlpenSpecId, EvmSpec, HeaderExtra, HeaderExtraError};
+    use alpen_reth_evm::spec::AlpenEvmSpec;
     use reth_evm::{
         execute::{BlockAssembler, BlockAssemblerInput, BlockBuilder},
         ConfigureEvm, EvmEnv, NextBlockEnvAttributes,
@@ -370,12 +371,18 @@ mod tests {
         let v0_env = config
             .evm_env(&stamped_header(AlpenSpecId::V0))
             .expect("v0 stamp resolves");
-        assert_eq!(v0_env.cfg_env.spec, SpecId::PRAGUE);
+        assert_eq!(
+            v0_env.cfg_env.spec,
+            AlpenEvmSpec::new(SpecId::PRAGUE, AlpenSpecId::V0)
+        );
 
-        let v1_env = config
-            .evm_env(&stamped_header(AlpenSpecId::V1))
-            .expect("v1 stamp resolves");
-        assert_eq!(v1_env.cfg_env.spec, SpecId::OSAKA);
+        // V1 and V2 run the same fork, and the env still tells them apart.
+        for version in [AlpenSpecId::V1, AlpenSpecId::V2] {
+            let env = config
+                .evm_env(&stamped_header(version))
+                .expect("the stamp resolves");
+            assert_eq!(env.cfg_env.spec, AlpenEvmSpec::new(SpecId::OSAKA, version));
+        }
     }
 
     /// Strict resolution: a truncated or future stamp fails instead of
@@ -417,7 +424,10 @@ mod tests {
         };
 
         let env = config.evm_env(&genesis).expect("genesis is exempt");
-        assert_eq!(env.cfg_env.spec, SpecId::PRAGUE);
+        assert_eq!(
+            env.cfg_env.spec,
+            AlpenEvmSpec::new(SpecId::PRAGUE, AlpenSpecId::V0)
+        );
     }
 
     /// The production path pins what the functional fullnode-sync flow
