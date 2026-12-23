@@ -1,6 +1,7 @@
 use core::error;
 use std::sync::{atomic::AtomicU64, Arc};
 
+use alpen_params::AlpenSpecId;
 use reth_evm::{eth::EthEvmContext, precompiles::PrecompilesMap, Database, EvmEnv, EvmFactory};
 use revm::{
     context::{
@@ -107,7 +108,13 @@ impl EvmFactory for AlpenEvmFactory {
                 .map_or(tx_gas_cap, |c| c.min(tx_gas_cap)),
         );
 
-        let precompiles = create_precompiles_map(input.cfg_env.spec, self.bridge_params);
+        // The env carries only the fork, so this is the newest version's set. Block execution
+        // replaces it with the block's own version's set in `create_executor`.
+        let precompiles = create_precompiles_map(
+            AlpenSpecId::latest(),
+            input.cfg_env.spec,
+            self.bridge_params,
+        );
 
         let evm = Context::mainnet()
             .with_db(db)
