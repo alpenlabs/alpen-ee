@@ -287,7 +287,7 @@ mod tests {
     use crate::types::{EvmBlock, EvmHeader, EvmPartialState};
 
     /// The spec version the workload's blocks are stamped with.
-    const FIXTURE_SPEC_VERSION: AlpenSpecId = AlpenSpecId::V2;
+    const FIXTURE_SPEC_VERSION: AlpenSpecId = AlpenSpecId::V3;
 
     /// The dev network's params, whose genesis the workload was built on.
     fn dev_params() -> AlpenParams {
