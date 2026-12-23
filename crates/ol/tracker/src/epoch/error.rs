@@ -1,7 +1,7 @@
 use std::result;
 
 use alpen_acct_runtime::AcctRuntimeError;
-use alpen_common::OLClientError;
+use alpen_ol_api::OLClientError;
 use alpen_storage_api::StorageError;
 use strata_identifiers::Hash;
 use strata_snark_acct_runtime::ProgramError;
@@ -21,7 +21,7 @@ pub enum OLTrackerError {
 
     /// OL client operation failed (recoverable - network/RPC issues)
     #[error("OL client error: {0}")]
-    OLClient(#[from] OLClientError),
+    OLEpochClient(#[from] OLClientError),
 
     /// Failed to build tracker state from storage data (recoverable - may succeed on retry)
     #[error("failed to build tracker state: {0}")]
@@ -77,7 +77,7 @@ impl OLTrackerError {
 
             // All others are potentially recoverable
             OLTrackerError::Storage(_)
-            | OLTrackerError::OLClient(_)
+            | OLTrackerError::OLEpochClient(_)
             | OLTrackerError::StartupOlBehind { .. }
             | OLTrackerError::StartupOlConflict { .. }
             | OLTrackerError::BuildStateFailed(_)

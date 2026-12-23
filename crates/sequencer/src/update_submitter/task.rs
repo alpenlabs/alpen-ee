@@ -2,7 +2,9 @@
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use alpen_common::{BatchId, BatchProver, BatchStatus, OLFinalizedStatus, SequencerOLClient};
+use alpen_common::{BatchId, BatchProver, BatchStatus};
+use alpen_ol_api::{OLBlockClient, OLSubmitClient};
+use alpen_ol_tracker::OLFinalizedStatus;
 use alpen_storage_api::{BatchStorage, ExecBlockStorage};
 use eyre::{eyre, Result};
 use metrics::{counter, gauge};
@@ -84,7 +86,7 @@ pub async fn create_update_submitter_task<C, S, ES, P>(
     mut batch_ready_rx: watch::Receiver<Option<BatchId>>,
     mut ol_status_rx: watch::Receiver<OLFinalizedStatus>,
 ) where
-    C: SequencerOLClient + Send + Sync,
+    C: OLBlockClient + OLSubmitClient,
     S: BatchStorage,
     ES: ExecBlockStorage,
     P: BatchProver,
@@ -148,14 +150,14 @@ pub async fn create_update_submitter_task<C, S, ES, P>(
 /// batches in storage starting from the next expected sequence number. For each
 /// batch in `ProofReady` state, it builds and submits an update.
 async fn process_ready_batches(
-    ol_client: &(impl SequencerOLClient + Send + Sync),
+    ol_client: &(impl OLBlockClient + OLSubmitClient),
     batch_storage: &impl BatchStorage,
     exec_storage: &impl ExecBlockStorage,
     prover: &impl BatchProver,
     update_cache: &mut UpdateCache,
 ) -> Result<()> {
     // Get latest account state from OL to determine next expected seq_no
-    let account_state = ol_client.get_latest_account_state().await?;
+    let account_state = ol_client.latest_account_state().await?;
     debug!(?account_state, "Latest account state");
     let next_sequence_no = *account_state.seq_no.inner();
     // Batch `n` carries update seq_no `n - 1`, so the OL tip includes batches up to

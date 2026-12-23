@@ -18,7 +18,7 @@ another machine, behind something that limits who can.
 
 Every Alpen crate records through the `metrics` facade; the names and their
 meaning are in each crate's `metrics.rs` (`crates/sequencer`, `crates/da/provider`,
-`crates/engine/reth`, `crates/ol-tracker`, `bin/alpen-client`). The recorder is the
+`crates/engine/reth`, `crates/ol/tracker`, `bin/alpen-client`). The recorder is the
 Prometheus one reth installs, so:
 
 - the endpoint is reth's: start the node with `--metrics <addr>` (the docker

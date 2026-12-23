@@ -9,6 +9,7 @@ use alpen_common::{
 };
 use alpen_engine_api::{EnginePayload, PayloadBuilderEngine};
 use alpen_exec_chain::ExecChainHandle;
+use alpen_ol_tracker::OLChainTrackerHandle;
 use alpen_params::AlpenSpecId;
 use alpen_storage_api::ExecBlockStorage;
 use eyre::Context;
@@ -24,7 +25,6 @@ use crate::{
         BLOCKS_BUILT, BLOCK_BUILD_FAILURES, BLOCK_BUILD_SECONDS, BLOCK_INBOX_MESSAGES,
         BLOCK_INTERVAL_SECONDS, BLOCK_PAYLOAD_BYTES,
     },
-    ol_chain_tracker::OLChainTrackerHandle,
 };
 
 /// Error type for block builder that distinguishes retriable from real errors.
