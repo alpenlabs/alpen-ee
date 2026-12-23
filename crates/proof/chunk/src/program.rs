@@ -22,7 +22,7 @@ pub enum EeChunkProofInput {
     /// The layout the V1 guest release reads. See [`v1`].
     V1 { private_input: v1::PrivateInput },
 
-    /// The layout the V2 guests read. See [`v2`].
+    /// The layout the V2 and V3 guests read. See [`v2`].
     V2 { private_input: v2::PrivateInput },
 }
 
@@ -48,7 +48,7 @@ impl EeChunkProofInput {
                     raw_partial_pre_state,
                 ),
             },
-            AlpenSpecId::V2 => Self::V2 {
+            AlpenSpecId::V2 | AlpenSpecId::V3 => Self::V2 {
                 private_input: v2::PrivateInput::new(
                     chunk_transition,
                     v2::RawChunkData::new(blocks),
@@ -72,7 +72,7 @@ pub fn process_ee_chunk_native(
 ) {
     match spec_version {
         AlpenSpecId::V0 | AlpenSpecId::V1 => v1::process_ee_chunk(zkvm, params, spec_version),
-        AlpenSpecId::V2 => process_ee_chunk(zkvm, params, spec_version),
+        AlpenSpecId::V2 | AlpenSpecId::V3 => process_ee_chunk(zkvm, params, spec_version),
     }
 }
 

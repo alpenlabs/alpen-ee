@@ -60,6 +60,10 @@ pub enum AlpenSpecId {
     /// Second protocol upgrade. It keeps V1's EVM rules and layouts, and marks
     /// the proof program that adds the guest fixes made since V1 shipped.
     V2 = 2,
+
+    /// Third protocol upgrade. It keeps V2's EVM fork and layouts, and adds
+    /// the SLH-DSA-SHA2-128s signature verification precompile.
+    V3 = 3,
 }
 
 impl AlpenSpecId {
@@ -93,6 +97,7 @@ impl fmt::Display for AlpenSpecId {
             Self::V0 => f.write_str("v0"),
             Self::V1 => f.write_str("v1"),
             Self::V2 => f.write_str("v2"),
+            Self::V3 => f.write_str("v3"),
         }
     }
 }
@@ -331,7 +336,9 @@ mod tests {
         assert_eq!(u16::from(AlpenSpecId::V2), 2);
         assert_eq!(AlpenSpecId::try_from(1u16).unwrap(), AlpenSpecId::V1);
         assert_eq!(AlpenSpecId::try_from(2u16).unwrap(), AlpenSpecId::V2);
-        assert_eq!(AlpenSpecId::try_from(3u16), Err(3));
+        assert_eq!(u16::from(AlpenSpecId::V3), 3);
+        assert_eq!(AlpenSpecId::try_from(3u16).unwrap(), AlpenSpecId::V3);
+        assert_eq!(AlpenSpecId::try_from(4u16), Err(4));
         assert_eq!(AlpenSpecId::try_from(0xFFFFu16), Err(0xFFFF));
     }
 
@@ -339,7 +346,8 @@ mod tests {
     fn successor_chains_and_errs_past_known_versions() {
         assert_eq!(AlpenSpecId::V0.successor(), Ok(AlpenSpecId::V1));
         assert_eq!(AlpenSpecId::V1.successor(), Ok(AlpenSpecId::V2));
-        assert_eq!(AlpenSpecId::V2.successor(), Err(3));
+        assert_eq!(AlpenSpecId::V2.successor(), Ok(AlpenSpecId::V3));
+        assert_eq!(AlpenSpecId::V3.successor(), Err(4));
     }
 
     #[test]
@@ -399,13 +407,15 @@ mod tests {
         assert_eq!(schedule.schedule_successor(42), Ok(AlpenSpecId::V1));
         assert_eq!(schedule.schedule_successor(43), Ok(AlpenSpecId::V2));
         assert_eq!(schedule.activation_of(AlpenSpecId::V1), Some(42));
+        assert_eq!(schedule.schedule_successor(44), Ok(AlpenSpecId::V3));
         assert_eq!(schedule.activation_of(AlpenSpecId::V2), Some(43));
+        assert_eq!(schedule.activation_of(AlpenSpecId::V3), Some(44));
         let scheduled = schedule.clone();
         // Every known version is scheduled, so the next successor's raw id
         // has no variant.
         assert_eq!(
-            schedule.schedule_successor(44),
-            Err(AlpenSpecScheduleError::UnknownSuccessor(3))
+            schedule.schedule_successor(45),
+            Err(AlpenSpecScheduleError::UnknownSuccessor(4))
         );
         assert_eq!(schedule, scheduled, "failed call must not mutate");
     }

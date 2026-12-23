@@ -38,7 +38,7 @@ pub enum EeAcctProofInput {
         da_witness: v1::DaWitness,
     },
 
-    /// The layout the V2 guests read. See [`v2`].
+    /// The layout the V2 and V3 guests read. See [`v2`].
     V2 {
         ee_private_input: v2::EePrivateInput,
         /// Snark-account update private input (`snark_acct_runtime::PrivateInput`):
@@ -56,7 +56,7 @@ impl EeAcctProofInput {
     pub fn reads_code_holders(spec_version: AlpenSpecId) -> bool {
         match spec_version {
             AlpenSpecId::V0 | AlpenSpecId::V1 => false,
-            AlpenSpecId::V2 => true,
+            AlpenSpecId::V2 | AlpenSpecId::V3 => true,
         }
     }
 
@@ -83,7 +83,7 @@ impl EeAcctProofInput {
                 snark_acct_private_input,
                 da_witness: v1::DaWitness::new(da_witness.blocks().to_vec(), omitted_bytecodes),
             },
-            AlpenSpecId::V2 => Self::V2 {
+            AlpenSpecId::V2 | AlpenSpecId::V3 => Self::V2 {
                 ee_private_input: v2::EePrivateInput::new(raw_partial_pre_state, chunks),
                 snark_acct_private_input,
                 da_witness,
@@ -106,7 +106,9 @@ pub fn process_ee_acct_update_native(
         AlpenSpecId::V0 | AlpenSpecId::V1 => {
             v1::process_ee_acct_update(zkvm, spec_version, chunk_predicate_key)
         }
-        AlpenSpecId::V2 => process_ee_acct_update(zkvm, spec_version, chunk_predicate_key),
+        AlpenSpecId::V2 | AlpenSpecId::V3 => {
+            process_ee_acct_update(zkvm, spec_version, chunk_predicate_key)
+        }
     }
 }
 
