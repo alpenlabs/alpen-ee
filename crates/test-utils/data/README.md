@@ -65,11 +65,13 @@ The workload the chunk guest's precompile cost is measured on. Same setup as `mi
 | the seven BLS12-381 precompiles | the EIP-2537 test vectors |
 | P-256 verify | a signature by a seed-derived key |
 | Schnorr | a signature by a seed-derived key, as in `mixed` |
+| SLH-DSA-SHA2-128s verify | a signature by a seed-derived key over 64 seed-derived bytes |
 
-Every call but Schnorr goes through `PrecompileCheck`, a contract deployed in setup that calls the precompile and reverts unless it returns the expected output. The expected output is fixed in the calldata: the EIP's vector for BLS12-381, otherwise what the node's own precompile code returned when the workload was built. A prover with a wrong precompile then fails the chunk's receipts-root check instead of proving a wrong answer. The summary counts each call under the precompile's name.
+Every call but Schnorr goes through `PrecompileCheck`, a contract deployed in setup that calls the precompile and reverts unless it returns the expected output. The expected output is fixed in the calldata: the EIP's vector for BLS12-381, `true` for SLH-DSA, whose signature the generator makes and checks, otherwise what the node's own precompile code returned when the workload was built. A prover with a wrong precompile then fails the chunk's receipts-root check instead of proving a wrong answer. The summary counts each call under the precompile's name.
 
 The same `just prover-workload` regenerates it. Nothing proves it, so no proof needs regenerating.
 
 Read by:
 
+- `alpen-proof-chunk`, whose native test executes it as one chunk
 - `alpen-prover-perf`, for the `alpen-chunk-precompiles` program

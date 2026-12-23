@@ -55,6 +55,7 @@ reth-provider = { workspace = true, features = ["test-utils"], optional = true }
 reth-revm = { workspace = true, optional = true }
 revm = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
+slh-dsa = { workspace = true, optional = true }
 strata-acct-types = { workspace = true, optional = true }
 strata-codec = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true }
@@ -96,6 +97,7 @@ generator = [
   "dep:reth-revm",
   "dep:revm",
   "dep:serde_json",
+  "dep:slh-dsa",
   "dep:strata-acct-types",
   "dep:strata-codec",
   "dep:tokio",

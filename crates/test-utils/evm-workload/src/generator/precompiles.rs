@@ -7,7 +7,8 @@
 //! checks against the node. The others take inputs derived from the workload
 //! seed, with the expected output computed by the same `revm` precompile
 //! code the node runs, so the fixture pins the node's answer and the guest
-//! must reproduce it.
+//! must reproduce it. The SLH-DSA call checks a signature the generator
+//! makes, so its expected output is `true`.
 //!
 //! The workload sends each call through the checker contract, which reverts
 //! unless the precompile returns the expected output. A prover that gets a
@@ -19,9 +20,20 @@
 use alloy_primitives::{hex, keccak256, Address, Bytes, B256, U256};
 use alloy_signer::SignerSync;
 use alloy_signer_local::PrivateKeySigner;
+use alloy_sol_types::{sol, SolCall, SolValue};
+use alpen_reth_evm::constants::SLH_DSA_PRECOMPILE_ADDRESS;
 use eyre::{ensure, eyre, WrapErr};
 use p256::ecdsa::{signature::hazmat::PrehashSigner, Signature as P256Signature, SigningKey};
 use revm::precompile::{blake2, bn254, hash, identity, modexp, secp256r1, EthPrecompileResult};
+use slh_dsa::{
+    signature::{Keypair, Signer, Verifier},
+    Sha2_128s, SigningKey as SlhDsaSigningKey,
+};
+
+sol! {
+    /// The SLH-DSA verifier's interface.
+    function verifySlhDsaSha2128s(bytes vk, bytes message, bytes sig) external view returns (bool);
+}
 
 /// A precompile the workload calls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -43,10 +55,11 @@ pub(crate) enum PrecompileOp {
     BlsMapFpToG1,
     BlsMapFp2ToG2,
     P256Verify,
+    SlhDsaVerify,
 }
 
 /// Every precompile the workload calls, in address order.
-pub(crate) const ALL: [PrecompileOp; 17] = [
+pub(crate) const ALL: [PrecompileOp; 18] = [
     PrecompileOp::EcRecover,
     PrecompileOp::Sha256,
     PrecompileOp::Ripemd160,
@@ -64,6 +77,7 @@ pub(crate) const ALL: [PrecompileOp; 17] = [
     PrecompileOp::BlsMapFpToG1,
     PrecompileOp::BlsMapFp2ToG2,
     PrecompileOp::P256Verify,
+    PrecompileOp::SlhDsaVerify,
 ];
 
 /// A precompile call: its calldata and the output it must return.
@@ -93,6 +107,7 @@ impl PrecompileOp {
             Self::BlsMapFpToG1 => "bls_map_fp_to_g1",
             Self::BlsMapFp2ToG2 => "bls_map_fp2_to_g2",
             Self::P256Verify => "p256_verify",
+            Self::SlhDsaVerify => "slh_dsa_verify",
         }
     }
 
@@ -116,6 +131,7 @@ impl PrecompileOp {
             Self::BlsMapFpToG1 => 0x10,
             Self::BlsMapFp2ToG2 => 0x11,
             Self::P256Verify => 0x100,
+            Self::SlhDsaVerify => return SLH_DSA_PRECOMPILE_ADDRESS,
         };
         Address::from_word(B256::from(U256::from(index).to_be_bytes()))
     }
@@ -166,6 +182,7 @@ impl PrecompileOp {
             Self::BlsMapFpToG1 => vector(BLS12_MAP_FP_TO_G1_INPUT, BLS12_MAP_FP_TO_G1_OUTPUT),
             Self::BlsMapFp2ToG2 => vector(BLS12_MAP_FP2_TO_G2_INPUT, BLS12_MAP_FP2_TO_G2_OUTPUT),
             Self::P256Verify => p256_verify(seed),
+            Self::SlhDsaVerify => slh_dsa_verify(seed),
         }
     }
 }
@@ -335,6 +352,38 @@ fn p256_verify(seed: u64) -> eyre::Result<Call> {
         "the P-256 signature does not verify"
     );
     Ok(call)
+}
+
+/// Verifies an SLH-DSA-SHA2-128s signature by a seed-derived key over a
+/// seed-derived message: the ABI-encoded call in, ABI `true` out.
+fn slh_dsa_verify(seed: u64) -> eyre::Result<Call> {
+    let seed_bytes = |domain: &[u8]| -> [u8; 16] {
+        derived(seed, domain, 16)
+            .try_into()
+            .expect("derived returns the length asked for")
+    };
+    let signer = SlhDsaSigningKey::<Sha2_128s>::slh_keygen_internal(
+        &seed_bytes(b"slh_dsa/sk_seed"),
+        &seed_bytes(b"slh_dsa/sk_prf"),
+        &seed_bytes(b"slh_dsa/pk_seed"),
+    );
+    let message = derived(seed, b"slh_dsa/message", 64);
+    let signature = signer.sign(&message);
+    let verifying_key = signer.verifying_key();
+    verifying_key
+        .verify(&message, &signature)
+        .wrap_err("the SLH-DSA signature does not verify")?;
+
+    Ok(Call {
+        input: verifySlhDsaSha2128sCall {
+            vk: verifying_key.to_bytes().to_vec().into(),
+            message: message.into(),
+            sig: signature.to_bytes().to_vec().into(),
+        }
+        .abi_encode()
+        .into(),
+        expected: true.abi_encode().into(),
+    })
 }
 
 const BLS12_G1ADD_INPUT: &str = "0000000000000000000000000000000017f1d3a73197d7942695638c4fa9ac0fc3688c4f9774b905a14e3a3f171bac586c55e83ff97a1aeffb3af00adb22c6bb0000000000000000000000000000000008b3f481e3aaa0f1a09e30ed741d8ae4fcf5e095d5d00af600db18cb2c04b3edd03cc744a2888ae40caa232946c5e7e100000000000000000000000000000000112b98340eee2777cc3c14163dea3ec97977ac3dc5c70da32e6e87578f44912e902ccef9efe28d4a78b8999dfbca942600000000000000000000000000000000186b28d92356c4dfec4b5201ad099dbdede3781f8998ddf929b4cd7756192185ca7b8f4ef7088f813270ac3d48868a21";
