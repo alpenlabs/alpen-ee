@@ -2707,7 +2707,7 @@ dependencies = [
  "ecdsa 0.17.0",
  "elliptic-curve 0.14.3",
  "primeorder 0.14.0",
- "sha2 0.11.1",
+ "sha2 0.11.0",
  "signature 3.0.0",
  "wnaf",
 ]
@@ -4805,9 +4805,8 @@ dependencies = [
 
 [[package]]
 name = "sha2"
-version = "0.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
+version = "0.11.0"
+source = "git+https://github.com/sp1-patches/RustCrypto-hashes?tag=patch-sha2-0.11.0-sp1-6.10.0#8993e08b9f7c47cd4a056decbf85d2d7ab3fe77c"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.3.0",
@@ -4908,7 +4907,7 @@ dependencies = [
  "hybrid-array",
  "pkcs8 0.11.0",
  "rand_core 0.10.1",
- "sha2 0.11.1",
+ "sha2 0.11.0",
  "shake",
  "signature 3.0.0",
  "typenum",
@@ -5563,7 +5562,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.2",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys",
@@ -6342,7 +6341,7 @@ dependencies = [
  "blake3",
  "hex",
  "serde",
- "sha2 0.11.1",
+ "sha2 0.11.0",
  "substrate-bn",
  "thiserror 2.0.18",
  "zkaleido",
