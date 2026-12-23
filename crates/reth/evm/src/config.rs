@@ -5,9 +5,17 @@
 //! params from the same source.
 //!
 //! It is also the single seam through which a block's `extra_data` stamp ([`HeaderExtra`]: the
-//! spec version and, from V1 on, the data-availability (DA) rate) reaches execution. It wraps
-//! reth's [`EthEvmConfig`] parameterised with [`AlpenEvmFactory`] and carries the stamp in the one
-//! value every block execution funnels through: the [`BlockExecutorFactory::ExecutionCtx`].
+//! spec version and, from V1 on, the data-availability (DA) rate) reaches execution. It builds
+//! on reth's [`EthEvmConfig`], executes with [`AlpenEvmFactory`], and carries the stamp in the
+//! one value every block execution funnels through: the [`BlockExecutorFactory::ExecutionCtx`].
+//!
+//! # The version in the env
+//!
+//! Every env this config returns carries its spec version as well as the Ethereum fork
+//! ([`AlpenEvmSpec`]). Several versions can run one fork, and the env is all EVM creation
+//! sees, so the version has to travel in it for the EVM to get that version's rules (its
+//! precompiles). This holds on every path that creates an EVM, RPC included. reth's own config
+//! only builds envs that name the fork, so its envs are taken and the version added to them.
 //!
 //! # Why the execution context
 //!
@@ -22,9 +30,8 @@
 //! On the re-execution paths the context methods decode the stamp from the block or payload
 //! `extra_data`, and a stamp that does not decode fails the block. On the build path the caller
 //! passes the stamp in. [`AlpenBlockExecutorFactory::create_executor`] then sets the stamp's DA
-//! rate on the EVM (a V0 stamp has none, so V0 blocks charge no DA fee) and gives it the
-//! precompiles of the stamp's version. [`AlpenBlockAssembler`] writes the same stamp
-//! into the header it builds. So the charge always
+//! rate on the EVM (a V0 stamp has none, so V0 blocks charge no DA fee), and
+//! [`AlpenBlockAssembler`] writes the same stamp into the header it builds. So the charge always
 //! sees the block's committed rate with no per-call-site plumbing, and a built block cannot claim a
 //! rate other than the one it charged. Deriving the rate in `evm_for_block` alone is *not*
 //! sufficient: the engine validator builds its EVM via `evm_with_env` + `create_executor` and never
@@ -73,27 +80,29 @@ use reth_evm::{
         BlockExecutionResult, BlockExecutor, BlockExecutorFactory, ExecutableTx, GasOutput,
         OnStateHook, StateDB,
     },
-    eth::{EthBlockExecutionCtx, EthTxResult},
+    eth::{EthBlockExecutionCtx, EthBlockExecutorFactory, EthTxResult},
     execute::{BlockAssembler, BlockAssemblerInput, BlockExecutionError},
-    ConfigureEngineEvm, ConfigureEvm, Evm, EvmEnvFor, EvmFactory, ExecutableTxIterator,
+    ConfigureEngineEvm, ConfigureEvm, Evm, EvmEnv, EvmEnvFor, EvmFactory, ExecutableTxIterator,
     ExecutionCtxFor, NextBlockEnvAttributes, RecoveredTx,
 };
-use reth_evm_ethereum::EthEvmConfig;
+use reth_evm_ethereum::{EthBlockAssembler, EthEvmConfig, RethReceiptBuilder};
 use reth_primitives_traits::{logs_bloom, SealedBlock, SealedHeader, SignedTransaction};
 use revm::{context::Block as _, Inspector};
 use revm_primitives::U256;
 use strata_bridge_params::BridgeParams;
 
-use crate::{evm::AlpenEvmFactory, precompiles::create_precompiles_map};
+use crate::{evm::AlpenEvmFactory, spec::AlpenEvmSpec};
 
-/// The inner reth Ethereum EVM config specialised with the Alpen EVM factory.
-type Inner = EthEvmConfig<ChainSpec, AlpenEvmFactory>;
+/// reth's Ethereum EVM config, used for what it derives from headers and payloads: the EVM
+/// env and the Ethereum execution context. It only works with the plain fork as the spec, so
+/// its own EVM factory is never used and [`AlpenEvmConfig`] adds the version to its envs.
+type Inner = EthEvmConfig<ChainSpec>;
 
-/// The inner reth Ethereum block executor factory (with the Alpen EVM factory).
-type InnerBef = <Inner as ConfigureEvm>::BlockExecutorFactory;
+/// reth's Ethereum block executor factory, creating EVMs with the Alpen EVM factory.
+type InnerBef = EthBlockExecutorFactory<RethReceiptBuilder, Arc<ChainSpec>, AlpenEvmFactory>;
 
-/// The inner reth Ethereum block assembler.
-type InnerAssembler = <Inner as ConfigureEvm>::BlockAssembler;
+/// reth's Ethereum block assembler.
+type InnerAssembler = EthBlockAssembler<ChainSpec>;
 
 fn infallible<T>(result: Result<T, Infallible>) -> T {
     result.unwrap_or_else(|never| match never {})
@@ -134,12 +143,11 @@ impl AlpenBlockExecutionCtx<'_> {
     }
 }
 
-/// Block executor factory that applies the block's stamp to the EVM before execution.
+/// Block executor factory that stamps the per-block DA rate onto the EVM before execution.
 ///
 /// Wraps reth's `EthBlockExecutorFactory`: the block's stamp travels in
-/// [`AlpenBlockExecutionCtx`]. [`create_executor`](Self::create_executor) sets its DA rate on
-/// the EVM and gives it its version's precompiles ([`create_precompiles_map`]); everything else
-/// delegates unchanged.
+/// [`AlpenBlockExecutionCtx`], and its DA rate is applied to the EVM in
+/// [`create_executor`](Self::create_executor); everything else delegates unchanged.
 #[derive(Debug, Clone)]
 pub struct AlpenBlockExecutorFactory {
     inner: InnerBef,
@@ -167,16 +175,17 @@ impl BlockExecutorFactory for AlpenBlockExecutorFactory {
         DB: StateDB,
         I: Inspector<<Self::EvmFactory as EvmFactory>::Context<DB>>,
     {
-        // The one chokepoint: every block execution path reaches `create_executor`, so the
-        // committed rate and the version's precompile set are applied here regardless of how
-        // the EVM was created.
-        evm.set_da_rate(U256::from(ctx.header_extra.da_rate().unwrap_or(0)));
-        let spec = evm.cfg_env().spec;
-        *evm.precompiles_mut() = create_precompiles_map(
+        // The EVM got its rules from the env's version when it was created. A block whose
+        // stamp names another version would run under rules its header doesn't claim.
+        assert_eq!(
+            evm.cfg_env().spec.version(),
             ctx.header_extra.spec_version(),
-            spec,
-            *self.evm_factory().bridge_params(),
+            "the EVM env and the block's stamp name different spec versions"
         );
+
+        // The one chokepoint: every block execution path reaches `create_executor`, so the
+        // committed rate is applied here regardless of how the EVM was created.
+        evm.set_da_rate(U256::from(ctx.header_extra.da_rate().unwrap_or(0)));
         AlpenBlockExecutor {
             inner: self.inner.create_executor(evm, ctx.inner),
         }
@@ -396,15 +405,17 @@ impl AlpenEvmConfig {
     /// Creates the config that executes blocks under `spec_version`, with that version's chain
     /// spec and the bridge params from `params`.
     pub fn new(params: &AlpenParams, spec_version: AlpenSpecId) -> Self {
+        let chain_spec = params.chain_spec(spec_version).clone();
         let evm_factory = AlpenEvmFactory::new(*params.bridge_params());
-        let inner = EthEvmConfig::new_with_evm_factory(
-            params.chain_spec(spec_version).clone(),
-            evm_factory,
-        );
+        let inner = EthEvmConfig::new(chain_spec.clone());
         Self {
             spec_version,
             executor_factory: AlpenBlockExecutorFactory {
-                inner: inner.executor_factory.clone(),
+                inner: EthBlockExecutorFactory::new(
+                    RethReceiptBuilder::default(),
+                    chain_spec,
+                    evm_factory,
+                ),
             },
             block_assembler: AlpenBlockAssembler {
                 inner: inner.block_assembler.clone(),
@@ -451,6 +462,17 @@ impl AlpenEvmConfig {
         })
     }
 
+    /// Adds this config's spec version to an env reth derived, which names only the fork.
+    fn versioned_env(&self, env: EvmEnv) -> EvmEnvFor<Self> {
+        let EvmEnv { cfg_env, block_env } = env;
+        let spec = AlpenEvmSpec::new(cfg_env.spec, self.spec_version);
+        let gas_params = cfg_env.gas_params.clone();
+        EvmEnv {
+            cfg_env: cfg_env.with_spec_and_gas_params(spec, gas_params),
+            block_env,
+        }
+    }
+
     /// Passes `header_extra` through if it names this config's spec version.
     fn check_version(&self, header_extra: HeaderExtra) -> Result<HeaderExtra, StampError> {
         let stamped = header_extra.spec_version();
@@ -480,7 +502,7 @@ impl ConfigureEvm for AlpenEvmConfig {
     }
 
     fn evm_env(&self, header: &Header) -> Result<EvmEnvFor<Self>, Self::Error> {
-        Ok(infallible(self.inner.evm_env(header)))
+        Ok(self.versioned_env(infallible(self.inner.evm_env(header))))
     }
 
     fn next_evm_env(
@@ -488,7 +510,7 @@ impl ConfigureEvm for AlpenEvmConfig {
         parent: &Header,
         attributes: &Self::NextBlockEnvCtx,
     ) -> Result<EvmEnvFor<Self>, Self::Error> {
-        Ok(infallible(self.inner.next_evm_env(parent, attributes)))
+        Ok(self.versioned_env(infallible(self.inner.next_evm_env(parent, attributes))))
     }
 
     fn context_for_block<'a>(
@@ -517,7 +539,7 @@ impl ConfigureEvm for AlpenEvmConfig {
 
 impl ConfigureEngineEvm<ExecutionData> for AlpenEvmConfig {
     fn evm_env_for_payload(&self, payload: &ExecutionData) -> Result<EvmEnvFor<Self>, Self::Error> {
-        Ok(infallible(self.inner.evm_env_for_payload(payload)))
+        Ok(self.versioned_env(infallible(self.inner.evm_env_for_payload(payload))))
     }
 
     fn context_for_payload<'a>(
@@ -549,6 +571,7 @@ mod tests {
     use reth_ethereum_primitives::TransactionSigned;
     use reth_evm::{ConfigureEngineEvm, ConfigureEvm, NextBlockEnvAttributes};
     use reth_primitives_traits::{SealedBlock, SealedHeader};
+    use revm::database::{EmptyDB, State};
     use revm_primitives::Bytes;
 
     use super::{AlpenEvmConfig, StampError};
@@ -576,6 +599,23 @@ mod tests {
 
     fn wrong_version(expected: AlpenSpecId, stamped: AlpenSpecId) -> Option<StampError> {
         Some(StampError::WrongVersion { expected, stamped })
+    }
+
+    /// An EVM whose env names one version can't execute a block stamped with another.
+    #[test]
+    #[should_panic(expected = "the EVM env and the block's stamp name different spec versions")]
+    fn executor_refuses_an_env_of_another_version() {
+        let block = block(1, stamp(AlpenSpecId::V1));
+        let ctx = config(AlpenSpecId::V1)
+            .context_for_block(&block)
+            .expect("the block is stamped V1");
+        let evm_env = config(AlpenSpecId::V2)
+            .evm_env(block.header())
+            .expect("evm_env never fails on a stamped header");
+        let mut state = State::builder().with_database(EmptyDB::new()).build();
+        let v1 = config(AlpenSpecId::V1);
+        let evm = v1.evm_with_env(&mut state, evm_env);
+        let _ = v1.create_executor(evm, ctx);
     }
 
     #[test]

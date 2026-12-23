@@ -20,9 +20,11 @@
 //! depending on heavy reth crates.
 
 use alpen_primitives::BPS_DENOMINATOR;
-use reth_evm::{eth::EthEvmContext, Database};
+use reth_evm::Database;
 use revm::state::EvmState;
 use revm_primitives::{KECCAK_EMPTY, U256};
+
+use crate::apis::AlpenEvmContext;
 
 /// Safety margin used by fee quotes and as the maximum next-block DA-rate increase.
 pub const DA_RATE_SAFETY_MARGIN_BPS: u64 = 1_000;
@@ -246,7 +248,7 @@ pub fn bounded_da_fee(da_rate: U256, diff_size: u64, remaining_value: U256) -> U
 /// Read access to the raw EVM state change-set on the concrete EVM context.
 ///
 /// The generic revm `Handler` cannot reach the whole `EvmState` through `JournalTr`, but
-/// the concrete [`EthEvmContext`] exposes it via its journal. The DA charge binds to this
+/// the concrete [`AlpenEvmContext`] exposes it via its journal. The DA charge binds to this
 /// trait so it can size the diff in the handler. The fee itself is applied through the
 /// journal (`load_account_mut`), not by mutating this map, so accounts stay loaded.
 pub trait DaStateAccess {
@@ -254,7 +256,7 @@ pub trait DaStateAccess {
     fn evm_state(&self) -> &EvmState;
 }
 
-impl<DB: Database> DaStateAccess for EthEvmContext<DB> {
+impl<DB: Database> DaStateAccess for AlpenEvmContext<DB> {
     fn evm_state(&self) -> &EvmState {
         &self.journaled_state.state
     }

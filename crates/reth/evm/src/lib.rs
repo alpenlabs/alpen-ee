@@ -12,3 +12,4 @@ pub use utils::accumulate_logs_bloom;
 pub mod apis;
 pub mod evm;
 pub mod precompiles;
+pub mod spec;
