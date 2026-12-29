@@ -6,8 +6,10 @@ FORK="Osaka"
 RPC_CHAIN_ID="2892"
 RPC_SEED_KEY="0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
 TX_WAIT_TIMEOUT="120"
-EEST_REPO="https://github.com/alpenlabs/execution-spec-tests"
-CHECKOUT_DIR="execution-spec-tests"
+EEST_REPO="https://github.com/ethereum/execution-specs"
+EEST_REV="391d8a05d5cb182542ac7e7330c858b6ee03f990" # tests@v21.0.3
+CHECKOUT_DIR="execution-specs"
+PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/eest"
 PYTEST_ARGS_STRING=""
 
 die() {
@@ -23,6 +25,7 @@ while (($#)); do
         --rpc-seed-key) RPC_SEED_KEY="${2:?}"; shift 2 ;;
         --tx-wait-timeout) TX_WAIT_TIMEOUT="${2:?}"; shift 2 ;;
         --repo) EEST_REPO="${2:?}"; shift 2 ;;
+        --rev) EEST_REV="${2:?}"; shift 2 ;;
         --checkout-dir) CHECKOUT_DIR="${2:?}"; shift 2 ;;
         --pytest-args) PYTEST_ARGS_STRING="${2:?}"; shift 2 ;;
         *) die "unknown argument: $1" ;;
@@ -39,66 +42,39 @@ if ! command -v uv >/dev/null 2>&1; then
     export PATH="${HOME}/.local/bin:${PATH}"
 fi
 
-[[ -d "${CHECKOUT_DIR}/.git" ]] || git clone "${EEST_REPO}" "${CHECKOUT_DIR}"
+[[ -d "${CHECKOUT_DIR}/.git" ]] || git init -q "${CHECKOUT_DIR}"
 cd "${CHECKOUT_DIR}"
+git fetch -q --depth 1 "${EEST_REPO}" "${EEST_REV}"
+git checkout -qf --detach FETCH_HEAD
+# Upstream fails tests that fund an account and then never send from it. Drop this
+# once https://github.com/ethereum/execution-specs has the fix.
+git apply "${PLUGIN_DIR}/unused-eoa-funding.patch"
 
-uv python install 3.11
-uv python pin 3.11
-uv sync --all-extras
-
-# skip_tests.yaml in the EEST checkout names tests by their Prague node IDs,
-# which carry the hardfork. Rename them to the hardfork under test so the skips
-# still match.
-# TODO: key skip_tests.yaml in alpenlabs/execution-spec-tests on Osaka, move
-# ALPEN_SKIPS into it and drop this rewrite, so all skips live in one place.
-SKIP_LIST="alpen_skip_tests.yaml"
-if [[ -f skip_tests.yaml ]]; then
-    sed "s/fork_Prague-/fork_${FORK}-/g" skip_tests.yaml > "${SKIP_LIST}"
-else
-    printf 'skip_tests:\n' > "${SKIP_LIST}"
-fi
-
-# Skips on top of skip_tests.yaml. An entry matches a node ID exactly or as an
-# fnmatch glob. A glob can't contain brackets: fnmatch reads them as a
-# character class.
-EIP7825="tests/osaka/eip7825_transaction_gas_limit_cap/test_tx_gas_limit.py"
-ALPEN_SKIPS=(
-    # Alpen/reth treats memory expansion differently on early revert in this edge case.
-    "tests/frontier/opcodes/test_call.py::test_call_memory_expands_on_early_revert[fork_${FORK}-state_test]"
-    # Execute mode can't send blob (type-3) transactions.
-    "tests/osaka/eip7594_peerdas/*.py::*"
-    "${EIP7825}::test_transaction_gas_limit_cap[fork_${FORK}-tx_gas_limit_cap_exceeds_maximum1-state_test]"
-    "${EIP7825}::test_transaction_gas_limit_cap[fork_${FORK}-tx_gas_limit_cap_over1-state_test]"
-    # Execute mode deploys contracts through an initcode prefix capped at 255 bytes,
-    # and this test's prefix is longer.
-    "${EIP7825}::test_maximum_gas_refund*"
-    # These fill a transaction at the 2^24 gas cap with calldata or access
-    # lists. The result is over reth's 128 KiB txpool limit on transaction
-    # size, which alpen-client can't raise yet (STR-3681).
-    "${EIP7825}::test_tx_gas_limit_cap_full_calldata[fork_${FORK}-state_test-zero_byte_True-exceed_tx_gas_limit_False-correct_intrinsic_cost_in_transaction_gas_limit_True]"
-    "${EIP7825}::test_tx_gas_limit_cap_full_calldata[fork_${FORK}-state_test-zero_byte_False-exceed_tx_gas_limit_False-correct_intrinsic_cost_in_transaction_gas_limit_True]"
-    "${EIP7825}::test_tx_gas_limit_cap_access_list_with_diff_keys[fork_${FORK}-state_test-exceed_tx_gas_limit_False-correct_intrinsic_cost_in_transaction_gas_limit_True]"
-    "${EIP7825}::test_tx_gas_limit_cap_access_list_with_diff_addr[fork_${FORK}-state_test-exceed_tx_gas_limit_False-correct_intrinsic_cost_in_transaction_gas_limit_True]"
-)
-# skip_tests.yaml has no trailing newline, so start on a fresh line.
-{
-    echo
-    printf '  - %s\n' "${ALPEN_SKIPS[@]}"
-} >> "${SKIP_LIST}"
+# EEST refuses to sync with a uv older than this.
+uv tool run --from 'uv>=0.13.4' uv sync --frozen --python 3.12 --package ethereum-execution-testing
 
 PYTEST_ARGS=()
 if [[ -n "${PYTEST_ARGS_STRING}" ]]; then
     mapfile -t PYTEST_ARGS < <(python3 -c 'import shlex,sys; print("\n".join(shlex.split(sys.argv[1])))' "${PYTEST_ARGS_STRING}")
 fi
 
-uv run --with solc-select solc-select use 0.8.24 --always-install
-uv run --with solc-select execute remote \
-    -m state_test \
-    "--fork=${FORK}" \
-    "--rpc-endpoint=${RPC_ENDPOINT}" \
-    "--rpc-seed-key=${RPC_SEED_KEY}" \
-    "--rpc-chain-id=${RPC_CHAIN_ID}" \
-    "--tx-wait-timeout=${TX_WAIT_TIMEOUT}" \
-    "--skip-list-file=${SKIP_LIST}" \
-    -v \
-    "${PYTEST_ARGS[@]}"
+export PYTHONPATH="${PLUGIN_DIR}${PYTHONPATH:+:${PYTHONPATH}}"
+execute_remote() {
+    # tests/ported_static is 6,400 more tests that this job has never run.
+    .venv/bin/execute remote \
+        -p alpen_eest \
+        -m state_test \
+        --ignore=tests/ported_static \
+        "--fork=${FORK}" \
+        "--chain-id=${RPC_CHAIN_ID}" \
+        "--rpc-endpoint=${RPC_ENDPOINT}" \
+        "--rpc-seed-key=${RPC_SEED_KEY}" \
+        "--tx-wait-timeout=${TX_WAIT_TIMEOUT}" \
+        "$@"
+}
+
+# Fails if a skip matches no test. Always covers the whole suite, because a
+# subset from --pytest-args would make every other skip look stale.
+execute_remote --collect-only -q -n 0 >eest-collect.log 2>&1 || { tail -n 40 eest-collect.log; exit 1; }
+
+execute_remote -n 4 -v "${PYTEST_ARGS[@]}"

@@ -1,0 +1,63 @@
+# Alpen's skips for upstream EEST, one node ID per line. `*` is the only wildcard.
+# The runner fails if an entry matches no test, so stale entries can't pile up.
+
+# Execute mode can't send blob (type-3) transactions, and Alpen has no blobs.
+tests/cancun/eip4844_blobs/*
+tests/cancun/eip7516_blobgasfee/*
+tests/osaka/eip7594_peerdas/*
+tests/prague/eip7623_increase_calldata_cost/test_execution_gas.py::TestGasConsumption::test_full_gas_consumption[fork_Osaka-state_test-extra_gas-type_3]
+tests/prague/eip7623_increase_calldata_cost/test_execution_gas.py::TestGasConsumption::test_full_gas_consumption[fork_Osaka-state_test-exact_gas-type_3]
+tests/prague/eip7623_increase_calldata_cost/test_execution_gas.py::TestGasConsumptionBelowDataFloor::test_gas_consumption_below_data_floor[fork_Osaka-state_test-exact_gas-type_3]
+tests/prague/eip7623_increase_calldata_cost/test_transaction_validity.py::test_transaction_validity_type_3*
+tests/osaka/eip7825_transaction_gas_limit_cap/test_tx_gas_limit.py::test_transaction_gas_limit_cap[fork_Osaka-tx_gas_limit_cap_exceeds_maximum1-state_test]
+tests/osaka/eip7825_transaction_gas_limit_cap/test_tx_gas_limit.py::test_transaction_gas_limit_cap[fork_Osaka-tx_gas_limit_cap_over1-state_test]
+tests/frontier/validation/test_transaction.py::test_bad_v_r_s[fork_Osaka-tx_type_3-*
+tests/london/eip1559_fee_market_change/test_tx_type.py::test_invalid_chain_id[fork_Osaka-tx_type_3-*
+
+# Alpen has no point evaluation precompile (0x0a).
+tests/frontier/precompiles/test_precompiles.py::test_precompiles[fork_Osaka-address_0x000000000000000000000000000000000000000a-*
+tests/prague/eip7702_set_code_tx/test_set_code_txs_2.py::test_call_to_precompile_in_pointer_context[fork_Osaka-precompile_0x000000000000000000000000000000000000000a-*
+tests/prague/eip7702_set_code_tx/test_set_code_txs_2.py::test_pointer_to_precompile[fork_Osaka-precompile_0x000000000000000000000000000000000000000a-*
+
+# Over reth's 128 KiB txpool limit on transaction size, which alpen-client can't
+# raise yet (STR-3681).
+tests/osaka/eip7825_transaction_gas_limit_cap/test_tx_gas_limit.py::test_tx_gas_limit_cap_full_calldata[fork_Osaka-state_test-zero_byte_True-exceed_tx_gas_limit_False-*
+tests/osaka/eip7825_transaction_gas_limit_cap/test_tx_gas_limit.py::test_tx_gas_limit_cap_full_calldata[fork_Osaka-state_test-zero_byte_False-exceed_tx_gas_limit_False-*
+tests/osaka/eip7825_transaction_gas_limit_cap/test_tx_gas_limit.py::test_tx_gas_limit_cap_access_list_with_diff_keys[fork_Osaka-state_test-exceed_tx_gas_limit_False-*
+tests/osaka/eip7825_transaction_gas_limit_cap/test_tx_gas_limit.py::test_tx_gas_limit_cap_access_list_with_diff_addr[fork_Osaka-state_test-exceed_tx_gas_limit_False-*
+tests/prague/eip2537_bls_12_381_precompiles/test_bls12_pairing.py::test_valid_multi_inf*
+tests/prague/eip2537_bls_12_381_precompiles/test_bls12_pairing.py::test_invalid_multi_inf*
+
+# Over reth's limit of 16 pending transactions per account, which alpen-client can't
+# raise yet either (STR-3681). They pass on plain reth with a higher limit.
+tests/frontier/opcodes/test_all_opcodes.py::test_all_opcodes[fork_Osaka-state_test]
+tests/osaka/eip7825_transaction_gas_limit_cap/test_tx_gas_limit.py::test_tx_gas_limit_cap_authorized_tx*
+
+# The rest fail on plain reth v2.2.0 too. They are limits of running EEST against a
+# live chain, not EVM differences.
+
+# Execute mode can't deploy contracts given as raw bytes.
+tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_dynamic_argument[fork_Osaka-state_test-target_type_contract]
+tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_in_init_code*
+tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_max_code_size*
+tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_via_call*
+tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_empty_authorization_list[fork_Osaka-state_test]
+
+# Expect precompile addresses in a given state, which earlier tests on the same
+# chain change by funding them.
+tests/spurious_dragon/eip161_state_trie_clearing/test_touched_account_emptiness.py::*
+tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_dynamic_argument[fork_Osaka-state_test-target_type_precompile_with_balance]
+
+# Need an account that starts at the maximum nonce.
+tests/berlin/eip2929_gas_cost_increases/test_create.py::test_create_nonce_overflow*
+
+# Execute mode funds these senders or authorities with too little or nothing.
+tests/prague/eip7702_set_code_tx/test_gas.py::test_gas_cost[fork_Osaka-state_test-multiple_valid_authorizations_eoa_authority]
+tests/prague/eip7702_set_code_tx/test_gas.py::test_gas_cost[fork_Osaka-state_test-single_valid_authorization_eoa_authority]
+tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_creating_tx_to_contract_creator*
+tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_delegation_clearing[fork_Osaka-state_test-delegated_account-self_sponsored]
+tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_delegation_clearing_tx_to[fork_Osaka-state_test-delegated_account-self_sponsored]
+tests/prague/eip7702_set_code_tx/test_set_code_txs_2.py::test_eoa_init_as_pointer[fork_Osaka-state_test]
+
+# reth rejects the transaction as expected, but EEST doesn't recognise its error text.
+tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_set_code_transaction_fee_validations[fork_Osaka-state_test-priority_greater_than_max_fee_per_gas]

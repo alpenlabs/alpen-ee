@@ -57,12 +57,18 @@ count follows the batch count when no separate chunk limit is configured.
 This reduces request frequency, not total proof cost by a guaranteed factor,
 and is not a spending cap.
 
-The daily `main-eest.yml` workflow explicitly selects `sp1` / `network`, builds
-the guest pair using the same generated parameters as the live environment,
-and requires the repository/organization Actions secret `NETWORK_PRIVATE_KEY`.
-It fails if credentials or guest artifacts are absent rather than falling back
-to native signed proofs. Merging this workflow change enables paid proving on
-its existing daily schedule; a PR push does not start that scheduled job.
+The daily `main-eest.yml` workflow uses the native prover, so it needs no prover
+credentials and pays for no proofs. It still waits for EE chunk proofs to cover
+every block the suite produced.
+
+The suite is upstream [execution-specs], pinned by `EEST_REV` in
+`contrib/run-eest-remote.sh`, plus one fix that upstream still lacks
+(`contrib/eest/unused-eoa-funding.patch`). Alpen's skips are in
+`contrib/eest/skips.txt`.
+After changing the pin, the runner fails and lists any skip that no longer
+matches a test.
+
+[execution-specs]: https://github.com/ethereum/execution-specs
 
 For local SP1 runs, install the matching SP1 toolchain and set
 `EE_PROVER_BACKEND=sp1`, `SP1_PROVER=network`, and `NETWORK_PRIVATE_KEY` before
