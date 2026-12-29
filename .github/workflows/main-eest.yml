@@ -181,7 +181,21 @@ jobs:
           screen -S alpen_eest_env -X quit || true
 
       - name: Check tests execution
-        if: steps.runtests.outcome == 'failure'
+        if: always() && steps.runtests.outcome == 'failure'
         run: |
           echo "Functional tests failed"
           exit 1
+
+      - name: Zip service logs on failure
+        if: failure()
+        run: find functional-tests/_dd -type f -name "service.log" | zip -@ logs.zip
+
+      - name: Upload logs as build artifact on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: eest_dd
+          path: logs.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0 # already compressed

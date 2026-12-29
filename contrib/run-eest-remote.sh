@@ -59,6 +59,9 @@ if [[ -n "${PYTEST_ARGS_STRING}" ]]; then
 fi
 
 export PYTHONPATH="${PLUGIN_DIR}${PYTHONPATH:+:${PYTHONPATH}}"
+# Fees are fixed because EEST otherwise bids 1.5x what the node suggests, and the
+# node bases its suggestion on those bids. In a long run that climbs until every
+# transaction breaks the node's 1 ETH fee cap.
 execute_remote() {
     # tests/ported_static is 6,400 more tests that this job has never run.
     .venv/bin/execute remote \
@@ -70,6 +73,8 @@ execute_remote() {
         "--rpc-endpoint=${RPC_ENDPOINT}" \
         "--rpc-seed-key=${RPC_SEED_KEY}" \
         "--tx-wait-timeout=${TX_WAIT_TIMEOUT}" \
+        --default-max-fee-per-gas=1000000000 \
+        --default-max-priority-fee-per-gas=1 \
         "$@"
 }
 
