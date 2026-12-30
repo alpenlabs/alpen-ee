@@ -33,8 +33,7 @@ tests/prague/eip2537_bls_12_381_precompiles/test_bls12_pairing.py::test_invalid_
 tests/frontier/opcodes/test_all_opcodes.py::test_all_opcodes[fork_Osaka-state_test]
 tests/osaka/eip7825_transaction_gas_limit_cap/test_tx_gas_limit.py::test_tx_gas_limit_cap_authorized_tx*
 
-# The rest fail on plain reth v2.2.0 too. They are limits of running EEST against a
-# live chain, not EVM differences.
+# The rest are limits of running EEST against a live chain, not EVM differences.
 
 # Execute mode can't deploy contracts given as raw bytes.
 tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_dynamic_argument[fork_Osaka-state_test-target_type_contract]
@@ -47,6 +46,13 @@ tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_empty_authorization_
 # chain change by funding them.
 tests/spurious_dragon/eip161_state_trie_clearing/test_touched_account_emptiness.py::*
 tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_dynamic_argument[fork_Osaka-state_test-target_type_precompile_with_balance]
+
+# Expects address 0x0 to be empty, but it already exists on the alpen_eest chain.
+tests/frontier/opcodes/test_call.py::test_call_memory_expands_on_early_revert[fork_Osaka-state_test]
+
+# Pin max_fee_per_gas to 7 wei, so they hang whenever the base fee is above that.
+tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_ext_code_on_self_delegating_set_code[fork_Osaka-state_test-self_sponsored_tx]
+tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_ext_code_on_chain_delegating_set_code[fork_Osaka-state_test-self_sponsored]
 
 # Need an account that starts at the maximum nonce.
 tests/berlin/eip2929_gas_cost_increases/test_create.py::test_create_nonce_overflow*

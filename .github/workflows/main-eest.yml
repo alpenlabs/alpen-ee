@@ -146,6 +146,14 @@ jobs:
           if [[ -n "${EEST_PYTEST_ARGS}" ]]; then
             args+=(--pytest-args "${EEST_PYTEST_ARGS}")
           fi
+          # Keep Bitcoin moving, as on a real network. Without new blocks the client
+          # can't post DA, and the backlog then takes hours to clear.
+          while sleep 3; do
+            bitcoin-cli -regtest -rpcport=18444 -rpcuser=user -rpcpassword=password \
+              -rpcwallet=testwallet -generate 1 >/dev/null || echo "::warning::could not mine a Bitcoin block"
+          done &
+          miner=$!
+          trap 'kill "$miner"' EXIT
           ./contrib/run-eest-remote.sh "${args[@]}"
         continue-on-error: true
 
