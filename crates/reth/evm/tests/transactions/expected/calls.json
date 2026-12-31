@@ -1,0 +1,1352 @@
+{
+  "balance during the transaction": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 43204,
+          "changes": {
+            "beneficiary": {
+              "balance": "+86408000000000"
+            },
+            "sender": {
+              "balance": "-1000086408000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "+1000000000000000000",
+              "storage": {
+                "0x0": "0x7cdf515398f70000"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 43204,
+          "da": {
+            "bytes": 285,
+            "coverage": "full",
+            "fee": "1425000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+87833000000000"
+            },
+            "sender": {
+              "balance": "-1000087833000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "+1000000000000000000",
+              "storage": {
+                "0x0": "0x7cdf515398f70000"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "blob opcodes": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 65218,
+          "changes": {
+            "beneficiary": {
+              "balance": "+130436000000000"
+            },
+            "sender": {
+              "balance": "-130436000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1",
+                "0x1": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 65218,
+          "da": {
+            "bytes": 350,
+            "coverage": "full",
+            "fee": "1750000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+132186000000000"
+            },
+            "sender": {
+              "balance": "-132186000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1",
+                "0x1": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner call": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 67830,
+          "changes": {
+            "beneficiary": {
+              "balance": "+135660000000000"
+            },
+            "inner": {
+              "storage": {
+                "0x7": "0x7"
+              }
+            },
+            "sender": {
+              "balance": "-135660000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 67830,
+          "da": {
+            "bytes": 440,
+            "coverage": "full",
+            "fee": "2200000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+137860000000000"
+            },
+            "inner": {
+              "storage": {
+                "0x7": "0x7"
+              }
+            },
+            "sender": {
+              "balance": "-137860000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner call out of gas": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 154725,
+          "changes": {
+            "beneficiary": {
+              "balance": "+309450000000000"
+            },
+            "sender": {
+              "balance": "-309450000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 154725,
+          "da": {
+            "bytes": 285,
+            "coverage": "full",
+            "fee": "1425000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+310875000000000"
+            },
+            "sender": {
+              "balance": "-310875000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner call with more value than the balance": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 52425,
+          "changes": {
+            "beneficiary": {
+              "balance": "+104850000000000"
+            },
+            "sender": {
+              "balance": "-104850000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 52425,
+          "da": {
+            "bytes": 285,
+            "coverage": "full",
+            "fee": "1425000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+106275000000000"
+            },
+            "sender": {
+              "balance": "-106275000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner call with value": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 74531,
+          "changes": {
+            "beneficiary": {
+              "balance": "+149062000000000"
+            },
+            "inner": {
+              "balance": "+1",
+              "storage": {
+                "0x7": "0x7"
+              }
+            },
+            "sender": {
+              "balance": "-149062000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-1",
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 74531,
+          "da": {
+            "bytes": 440,
+            "coverage": "full",
+            "fee": "2200000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+151262000000000"
+            },
+            "inner": {
+              "balance": "+1",
+              "storage": {
+                "0x7": "0x7"
+              }
+            },
+            "sender": {
+              "balance": "-151262000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-1",
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner call with value to a missing account": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 77425,
+          "changes": {
+            "beneficiary": {
+              "balance": "+154850000000000"
+            },
+            "inner": {
+              "balance": "+1"
+            },
+            "sender": {
+              "balance": "-154850000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-1",
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 77425,
+          "da": {
+            "bytes": 350,
+            "coverage": "full",
+            "fee": "1750000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+156600000000000"
+            },
+            "inner": {
+              "balance": "+1"
+            },
+            "sender": {
+              "balance": "-156600000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-1",
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner callcode with value": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 74531,
+          "changes": {
+            "beneficiary": {
+              "balance": "+149062000000000"
+            },
+            "sender": {
+              "balance": "-149062000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2",
+                "0x7": "0x7"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 74531,
+          "da": {
+            "bytes": 350,
+            "coverage": "full",
+            "fee": "1750000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+150812000000000"
+            },
+            "sender": {
+              "balance": "-150812000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2",
+                "0x7": "0x7"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner delegatecall": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 67828,
+          "changes": {
+            "beneficiary": {
+              "balance": "+135656000000000"
+            },
+            "sender": {
+              "balance": "-135656000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2",
+                "0x7": "0x7"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 67828,
+          "da": {
+            "bytes": 350,
+            "coverage": "full",
+            "fee": "1750000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+137406000000000"
+            },
+            "sender": {
+              "balance": "-137406000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2",
+                "0x7": "0x7"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "invalid jump": {
+    "v0": [
+      {
+        "status": "halt: invalid jump",
+        "execution": {
+          "gas_used": 1000000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "halt: invalid jump",
+        "execution": {
+          "gas_used": 1000000,
+          "da": {
+            "coverage": "capped",
+            "fee": "0"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "invalid opcode": {
+    "v0": [
+      {
+        "status": "halt: invalid opcode",
+        "execution": {
+          "gas_used": 1000000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "halt: invalid opcode",
+        "execution": {
+          "gas_used": 1000000,
+          "da": {
+            "coverage": "capped",
+            "fee": "0"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "revert": {
+    "v0": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 43122,
+          "output": "0x726561736f6e",
+          "changes": {
+            "beneficiary": {
+              "balance": "+86244000000000"
+            },
+            "sender": {
+              "balance": "-86244000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 43122,
+          "da": {
+            "bytes": 130,
+            "coverage": "full",
+            "fee": "650000000000"
+          },
+          "output": "0x726561736f6e",
+          "changes": {
+            "beneficiary": {
+              "balance": "+86894000000000"
+            },
+            "sender": {
+              "balance": "-86894000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "revert after an inner call with value": {
+    "v0": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 52427,
+          "changes": {
+            "beneficiary": {
+              "balance": "+104854000000000"
+            },
+            "sender": {
+              "balance": "-104854000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 52427,
+          "da": {
+            "bytes": 130,
+            "coverage": "full",
+            "fee": "650000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+105504000000000"
+            },
+            "sender": {
+              "balance": "-105504000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "reverted inner call": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 67834,
+          "changes": {
+            "beneficiary": {
+              "balance": "+135668000000000"
+            },
+            "sender": {
+              "balance": "-135668000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 67834,
+          "da": {
+            "bytes": 285,
+            "coverage": "full",
+            "fee": "1425000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+137093000000000"
+            },
+            "sender": {
+              "balance": "-137093000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "reverted inner call with a log": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46485,
+          "changes": {
+            "beneficiary": {
+              "balance": "+92970000000000"
+            },
+            "sender": {
+              "balance": "-92970000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46485,
+          "da": {
+            "bytes": 285,
+            "coverage": "full",
+            "fee": "1425000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+94395000000000"
+            },
+            "sender": {
+              "balance": "-94395000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "reverted inner call with value": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 74535,
+          "changes": {
+            "beneficiary": {
+              "balance": "+149070000000000"
+            },
+            "sender": {
+              "balance": "-149070000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 74535,
+          "da": {
+            "bytes": 285,
+            "coverage": "full",
+            "fee": "1425000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+150495000000000"
+            },
+            "sender": {
+              "balance": "-150495000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "self-destruct": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 28603,
+          "changes": {
+            "beneficiary": {
+              "balance": "+57206000000000"
+            },
+            "inner": {
+              "balance": "+1000000000000000000"
+            },
+            "sender": {
+              "balance": "-57206000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-1000000000000000000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 28603,
+          "da": {
+            "bytes": 260,
+            "coverage": "full",
+            "fee": "1300000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+58506000000000"
+            },
+            "inner": {
+              "balance": "+1000000000000000000"
+            },
+            "sender": {
+              "balance": "-58506000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-1000000000000000000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "self-destruct to a missing account": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53603,
+          "changes": {
+            "beneficiary": {
+              "balance": "+107206000000000"
+            },
+            "missing": {
+              "balance": "+1000000000000000000"
+            },
+            "sender": {
+              "balance": "-107206000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-1000000000000000000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53603,
+          "da": {
+            "bytes": 260,
+            "coverage": "full",
+            "fee": "1300000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+108506000000000"
+            },
+            "missing": {
+              "balance": "+1000000000000000000"
+            },
+            "sender": {
+              "balance": "-108506000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-1000000000000000000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "self-destruct to itself": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 26003,
+          "changes": {
+            "beneficiary": {
+              "balance": "+52006000000000"
+            },
+            "sender": {
+              "balance": "-52006000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 26003,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+52981000000000"
+            },
+            "sender": {
+              "balance": "-52981000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "self-destruct without a balance to a missing account": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 28603,
+          "changes": {
+            "beneficiary": {
+              "balance": "+57206000000000"
+            },
+            "sender": {
+              "balance": "-57206000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 28603,
+          "da": {
+            "bytes": 260,
+            "coverage": "full",
+            "fee": "1300000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+58506000000000"
+            },
+            "sender": {
+              "balance": "-58506000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "stack underflow": {
+    "v0": [
+      {
+        "status": "halt: stack underflow",
+        "execution": {
+          "gas_used": 1000000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "halt: stack underflow",
+        "execution": {
+          "gas_used": 1000000,
+          "da": {
+            "coverage": "capped",
+            "fee": "0"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "static call": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 47838,
+          "changes": {
+            "beneficiary": {
+              "balance": "+95676000000000"
+            },
+            "sender": {
+              "balance": "-95676000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 47838,
+          "da": {
+            "bytes": 350,
+            "coverage": "full",
+            "fee": "1750000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+97426000000000"
+            },
+            "sender": {
+              "balance": "-97426000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "static call that writes": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 145722,
+          "changes": {
+            "beneficiary": {
+              "balance": "+291444000000000"
+            },
+            "sender": {
+              "balance": "-291444000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 145722,
+          "da": {
+            "bytes": 285,
+            "coverage": "full",
+            "fee": "1425000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+292869000000000"
+            },
+            "sender": {
+              "balance": "-292869000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "static call to a missing account": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 45722,
+          "changes": {
+            "beneficiary": {
+              "balance": "+91444000000000"
+            },
+            "sender": {
+              "balance": "-91444000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 45722,
+          "da": {
+            "bytes": 350,
+            "coverage": "full",
+            "fee": "1750000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+93194000000000"
+            },
+            "sender": {
+              "balance": "-93194000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "zero value inner call to a missing account": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 45724,
+          "changes": {
+            "beneficiary": {
+              "balance": "+91448000000000"
+            },
+            "sender": {
+              "balance": "-91448000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 45724,
+          "da": {
+            "bytes": 350,
+            "coverage": "full",
+            "fee": "1750000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+93198000000000"
+            },
+            "sender": {
+              "balance": "-93198000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "zero value inner call to an account": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 45724,
+          "changes": {
+            "beneficiary": {
+              "balance": "+91448000000000"
+            },
+            "sender": {
+              "balance": "-91448000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 45724,
+          "da": {
+            "bytes": 350,
+            "coverage": "full",
+            "fee": "1750000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+93198000000000"
+            },
+            "sender": {
+              "balance": "-93198000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x2"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "zero value inner call to the fee recipient": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 43218,
+          "changes": {
+            "beneficiary": {
+              "balance": "+86436000000000"
+            },
+            "sender": {
+              "balance": "-86436000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 43218,
+          "da": {
+            "bytes": 285,
+            "coverage": "full",
+            "fee": "1425000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+87861000000000"
+            },
+            "sender": {
+              "balance": "-87861000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,1083 @@
+{
+  "create": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53592,
+          "output": "0x5f00",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "0x5f00"
+            },
+            "beneficiary": {
+              "balance": "+107184000000000"
+            },
+            "sender": {
+              "balance": "-107184000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53592,
+          "da": {
+            "bytes": 229,
+            "coverage": "full",
+            "fee": "1145000000000"
+          },
+          "output": "0x5f00",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "0x5f00"
+            },
+            "beneficiary": {
+              "balance": "+108329000000000"
+            },
+            "sender": {
+              "balance": "-108329000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create code that starts with 0xef": {
+    "v0": [
+      {
+        "status": "halt: code starts with 0xef",
+        "execution": {
+          "gas_used": 1000000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "halt: code starts with 0xef",
+        "execution": {
+          "gas_used": 1000000,
+          "da": {
+            "coverage": "capped",
+            "fee": "0"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create on an address with a balance": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53592,
+          "output": "0x5f00",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "0x5f00"
+            },
+            "beneficiary": {
+              "balance": "+107184000000000"
+            },
+            "sender": {
+              "balance": "-107184000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53592,
+          "da": {
+            "bytes": 229,
+            "coverage": "full",
+            "fee": "1145000000000"
+          },
+          "output": "0x5f00",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "0x5f00"
+            },
+            "beneficiary": {
+              "balance": "+108329000000000"
+            },
+            "sender": {
+              "balance": "-108329000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create on an address with a nonce": {
+    "v0": [
+      {
+        "status": "halt: create collision",
+        "execution": {
+          "gas_used": 1000000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "halt: create collision",
+        "execution": {
+          "gas_used": 1000000,
+          "da": {
+            "coverage": "capped",
+            "fee": "0"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create one byte of code": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53274,
+          "output": "0x00",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "0x00"
+            },
+            "beneficiary": {
+              "balance": "+106548000000000"
+            },
+            "sender": {
+              "balance": "-106548000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53274,
+          "da": {
+            "bytes": 228,
+            "coverage": "full",
+            "fee": "1140000000000"
+          },
+          "output": "0x00",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "0x00"
+            },
+            "beneficiary": {
+              "balance": "+107688000000000"
+            },
+            "sender": {
+              "balance": "-107688000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create that reverts": {
+    "v0": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 75223,
+          "changes": {
+            "beneficiary": {
+              "balance": "+150446000000000"
+            },
+            "sender": {
+              "balance": "-150446000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 75223,
+          "da": {
+            "bytes": 130,
+            "coverage": "full",
+            "fee": "650000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+151096000000000"
+            },
+            "sender": {
+              "balance": "-151096000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create that self-destructs in its init code": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 85729,
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "beneficiary": {
+              "balance": "+171458000000000"
+            },
+            "inner": {
+              "balance": "+1000000000000000000"
+            },
+            "sender": {
+              "balance": "-1000171458000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 85729,
+          "da": {
+            "bytes": 260,
+            "coverage": "full",
+            "fee": "1300000000000"
+          },
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "beneficiary": {
+              "balance": "+172758000000000"
+            },
+            "inner": {
+              "balance": "+1000000000000000000"
+            },
+            "sender": {
+              "balance": "-1000172758000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create the largest code": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 4971731,
+          "output": "24576 bytes, hash 0x3238fa41f7739be4a9c92693cec674d2e38b1e6e7a89b251d3a44cb7a95aa9eb",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "24576 bytes, hash 0x3238fa41f7739be4a9c92693cec674d2e38b1e6e7a89b251d3a44cb7a95aa9eb"
+            },
+            "beneficiary": {
+              "balance": "+9943462000000000"
+            },
+            "sender": {
+              "balance": "-9943462000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 4971731,
+          "da": {
+            "bytes": 24803,
+            "coverage": "full",
+            "fee": "124015000000000"
+          },
+          "output": "24576 bytes, hash 0x3238fa41f7739be4a9c92693cec674d2e38b1e6e7a89b251d3a44cb7a95aa9eb",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "24576 bytes, hash 0x3238fa41f7739be4a9c92693cec674d2e38b1e6e7a89b251d3a44cb7a95aa9eb"
+            },
+            "beneficiary": {
+              "balance": "+10067477000000000"
+            },
+            "sender": {
+              "balance": "-10067477000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create too large code": {
+    "v0": [
+      {
+        "status": "halt: code too large",
+        "execution": {
+          "gas_used": 6000000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+12000000000000000"
+            },
+            "sender": {
+              "balance": "-12000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "halt: code too large",
+        "execution": {
+          "gas_used": 6000000,
+          "da": {
+            "coverage": "capped",
+            "fee": "0"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+12000000000000000"
+            },
+            "sender": {
+              "balance": "-12000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create with value and storage": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 75443,
+          "output": "0x00",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "balance": "+1000000000000000000",
+              "nonce": 1,
+              "code": "0x00",
+              "storage": {
+                "0x0": "0x1"
+              }
+            },
+            "beneficiary": {
+              "balance": "+150886000000000"
+            },
+            "sender": {
+              "balance": "-1000150886000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 75443,
+          "da": {
+            "bytes": 318,
+            "coverage": "full",
+            "fee": "1590000000000"
+          },
+          "output": "0x00",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "balance": "+1000000000000000000",
+              "nonce": 1,
+              "code": "0x00",
+              "storage": {
+                "0x0": "0x1"
+              }
+            },
+            "beneficiary": {
+              "balance": "+152476000000000"
+            },
+            "sender": {
+              "balance": "-1000152476000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create without code": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53000,
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1
+            },
+            "beneficiary": {
+              "balance": "+106000000000000"
+            },
+            "sender": {
+              "balance": "-106000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1
+            },
+            "beneficiary": {
+              "balance": "+106975000000000"
+            },
+            "sender": {
+              "balance": "-106975000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "create without gas for the code": {
+    "v0": [
+      {
+        "status": "halt: out of gas",
+        "execution": {
+          "gas_used": 100000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+200000000000000"
+            },
+            "sender": {
+              "balance": "-200000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "halt: out of gas",
+        "execution": {
+          "gas_used": 100000,
+          "da": {
+            "coverage": "capped",
+            "fee": "0"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+200000000000000"
+            },
+            "sender": {
+              "balance": "-200000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner create": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 75544,
+          "changes": {
+            "0x5BaFcc0c93EcD8022925D7fd89da1C6250850E19": {
+              "nonce": 1,
+              "code": "0x5f00"
+            },
+            "beneficiary": {
+              "balance": "+151088000000000"
+            },
+            "sender": {
+              "balance": "-151088000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2,
+              "storage": {
+                "0x0": "0x5bafcc0c93ecd8022925d7fd89da1c6250850e19"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 75544,
+          "da": {
+            "bytes": 384,
+            "coverage": "full",
+            "fee": "1920000000000"
+          },
+          "changes": {
+            "0x5BaFcc0c93EcD8022925D7fd89da1C6250850E19": {
+              "nonce": 1,
+              "code": "0x5f00"
+            },
+            "beneficiary": {
+              "balance": "+153008000000000"
+            },
+            "sender": {
+              "balance": "-153008000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2,
+              "storage": {
+                "0x0": "0x5bafcc0c93ecd8022925d7fd89da1c6250850e19"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner create of code that starts with 0xef": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 987406,
+          "changes": {
+            "beneficiary": {
+              "balance": "+1974812000000000"
+            },
+            "sender": {
+              "balance": "-1974812000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 987406,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+1975787000000000"
+            },
+            "sender": {
+              "balance": "-1975787000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner create on an address with code": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 987406,
+          "changes": {
+            "beneficiary": {
+              "balance": "+1974812000000000"
+            },
+            "sender": {
+              "balance": "-1974812000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 987406,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+1975787000000000"
+            },
+            "sender": {
+              "balance": "-1975787000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner create that is called and self-destructs": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 112266,
+          "changes": {
+            "beneficiary": {
+              "balance": "+224532000000000"
+            },
+            "inner": {
+              "balance": "+5"
+            },
+            "sender": {
+              "balance": "-224532000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-5",
+              "nonce": 2,
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner create that reverts": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 77331,
+          "changes": {
+            "beneficiary": {
+              "balance": "+154662000000000"
+            },
+            "sender": {
+              "balance": "-154662000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 77331,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+155637000000000"
+            },
+            "sender": {
+              "balance": "-155637000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner create with more value than the balance": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 55223,
+          "changes": {
+            "beneficiary": {
+              "balance": "+110446000000000"
+            },
+            "sender": {
+              "balance": "-110446000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 55223,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+111421000000000"
+            },
+            "sender": {
+              "balance": "-111421000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner create with the creator at the maximum nonce": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 55222,
+          "changes": {
+            "beneficiary": {
+              "balance": "+110444000000000"
+            },
+            "sender": {
+              "balance": "-110444000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 55222,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+111419000000000"
+            },
+            "sender": {
+              "balance": "-111419000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner create2": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 75553,
+          "changes": {
+            "0x1Ba6366e56Ee04886C89ef691df2f61a63261028": {
+              "nonce": 1,
+              "code": "0x5f00"
+            },
+            "beneficiary": {
+              "balance": "+151106000000000"
+            },
+            "sender": {
+              "balance": "-151106000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2,
+              "storage": {
+                "0x0": "0x1ba6366e56ee04886c89ef691df2f61a63261028"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 75553,
+          "da": {
+            "bytes": 384,
+            "coverage": "full",
+            "fee": "1920000000000"
+          },
+          "changes": {
+            "0x1Ba6366e56Ee04886C89ef691df2f61a63261028": {
+              "nonce": 1,
+              "code": "0x5f00"
+            },
+            "beneficiary": {
+              "balance": "+153026000000000"
+            },
+            "sender": {
+              "balance": "-153026000000000",
+              "nonce": 1
+            },
+            "target": {
+              "nonce": 2,
+              "storage": {
+                "0x0": "0x1ba6366e56ee04886c89ef691df2f61a63261028"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "revert after an inner create": {
+    "v0": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 53446,
+          "changes": {
+            "beneficiary": {
+              "balance": "+106892000000000"
+            },
+            "sender": {
+              "balance": "-106892000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 53446,
+          "da": {
+            "bytes": 130,
+            "coverage": "full",
+            "fee": "650000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+107542000000000"
+            },
+            "sender": {
+              "balance": "-107542000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "self-destruct in a later transaction": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 57696,
+          "output": "0x730000000000000000000000000000000000002000ff",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "0x730000000000000000000000000000000000002000ff"
+            },
+            "beneficiary": {
+              "balance": "+115392000000000"
+            },
+            "sender": {
+              "balance": "-115392000000000",
+              "nonce": 1
+            }
+          }
+        }
+      },
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53603,
+          "changes": {
+            "beneficiary": {
+              "balance": "+107206000000000"
+            },
+            "inner": {
+              "balance": "+1000000000000000000"
+            },
+            "sender": {
+              "balance": "-1000107206000000000",
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 57696,
+          "da": {
+            "bytes": 249,
+            "coverage": "full",
+            "fee": "1245000000000"
+          },
+          "output": "0x730000000000000000000000000000000000002000ff",
+          "created": "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90",
+          "changes": {
+            "0xAE519FC2Ba8e6fFE6473195c092bF1BAe986ff90": {
+              "nonce": 1,
+              "code": "0x730000000000000000000000000000000000002000ff"
+            },
+            "beneficiary": {
+              "balance": "+116637000000000"
+            },
+            "sender": {
+              "balance": "-116637000000000",
+              "nonce": 1
+            }
+          }
+        }
+      },
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 53603,
+          "da": {
+            "bytes": 260,
+            "coverage": "full",
+            "fee": "1300000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+108506000000000"
+            },
+            "inner": {
+              "balance": "+1000000000000000000"
+            },
+            "sender": {
+              "balance": "-1000108506000000000",
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ]
+  }
+}

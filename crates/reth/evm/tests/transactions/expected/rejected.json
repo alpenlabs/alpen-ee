@@ -1,0 +1,236 @@
+{
+  "blob transaction": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: blob transaction"
+      }
+    ]
+  },
+  "calldata floor above the gas limit": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: floor gas above gas limit"
+      }
+    ]
+  },
+  "empty authorization list": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: empty authorization list"
+      }
+    ]
+  },
+  "fee below the base fee": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: fee below base fee"
+      }
+    ]
+  },
+  "init code too large": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: init code too large"
+      }
+    ]
+  },
+  "intrinsic gas": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: intrinsic gas above gas limit"
+      }
+    ]
+  },
+  "just enough funds": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 21000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+42000000000000"
+            },
+            "sender": {
+              "balance": "-42000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 21000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+42975000000000"
+            },
+            "sender": {
+              "balance": "-42975000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "lack of funds for the gas": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: lack of funds"
+      }
+    ]
+  },
+  "lack of funds for the value": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: lack of funds"
+      }
+    ]
+  },
+  "legacy gas price below the base fee": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: fee below base fee"
+      }
+    ]
+  },
+  "maximum nonce": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: maximum nonce"
+      }
+    ]
+  },
+  "nonce before the maximum": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 21000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+42000000000000"
+            },
+            "sender": {
+              "balance": "-42000000000000",
+              "nonce": 18446744073709551615
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 21000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+42975000000000"
+            },
+            "sender": {
+              "balance": "-42975000000000",
+              "nonce": 18446744073709551615
+            }
+          }
+        }
+      }
+    ]
+  },
+  "nonce too high": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: nonce too high"
+      }
+    ]
+  },
+  "nonce too low": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: nonce too low"
+      }
+    ]
+  },
+  "priority fee above the maximum fee": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: priority fee above maximum fee"
+      }
+    ]
+  },
+  "sender with code": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: sender has code"
+      }
+    ]
+  },
+  "valid transaction after an invalid one": {
+    "v0": [
+      {
+        "status": "rejected: nonce too high"
+      },
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 21000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+42000000000000"
+            },
+            "sender": {
+              "balance": "-42000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "rejected: nonce too high"
+      },
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 21000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+42975000000000"
+            },
+            "sender": {
+              "balance": "-42975000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "wrong chain id": {
+    "v0, v1, v2": [
+      {
+        "status": "rejected: wrong chain id"
+      }
+    ]
+  }
+}
