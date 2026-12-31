@@ -81,4 +81,13 @@ ignore = [
   # limit. It is the last 1.x, and sp1-sdk 6.10 needs 1.x.
   # Revisit when sp1-sdk moves to alloy-signer-aws 2.
   "RUSTSEC-2026-0661",
+
+  # RUSTSEC-2026-0733 (eventsource-stream 0.2.3)
+  # The parser panics when an event stream starts with a UTF-8 byte order mark.
+  # Only sp1-sdk pulls it in, and only its TEE client uses it, to read the
+  # replies when a proof request sets `tee_2fa`. That is off by default, and
+  # neither we nor zkaleido set it, so this parser never runs. No release has
+  # the fix.
+  # Revisit when a patched eventsource-stream is out or sp1-sdk drops it.
+  "RUSTSEC-2026-0733",
 ]
