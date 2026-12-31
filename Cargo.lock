@@ -1288,7 +1288,7 @@ dependencies = [
  "alpen-witness",
  "anyhow",
  "async-trait",
- "bitcoind-async-client",
+ "bitcoind-async-client 0.17.0",
  "clap",
  "eyre",
  "jsonrpsee",
@@ -1375,7 +1375,7 @@ dependencies = [
  "alpen-storage-store",
  "async-trait",
  "bitcoin",
- "bitcoind-async-client",
+ "bitcoind-async-client 0.17.0",
  "eyre",
  "metrics",
  "strata-btc-types",
@@ -1406,7 +1406,7 @@ dependencies = [
  "alpen-test-utils-evm-workload",
  "async-trait",
  "bitcoin",
- "bitcoind-async-client",
+ "bitcoind-async-client 0.17.0",
  "revm-primitives",
  "rkyv",
  "rsp-mpt",
@@ -3481,7 +3481,27 @@ dependencies = [
  "base64 0.23.1",
  "bitcoin",
  "bitreq",
- "corepc-types",
+ "corepc-types 0.16.0",
+ "hex-conservative",
+ "libc",
+ "secp256k1 0.29.1",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "bitcoind-async-client"
+version = "0.17.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0416c2c0b45b48a51d1b42bc5d4a0a147729020b0c28e257e45ac59d001eb10f"
+dependencies = [
+ "base64 0.23.1",
+ "bitcoin",
+ "bitreq",
+ "corepc-types 0.17.0",
  "hex-conservative",
  "libc",
  "secp256k1 0.29.1",
@@ -4276,6 +4296,17 @@ name = "corepc-types"
 version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6fa32f494e25aa816dc5adfed14374676765deb0914b8fe8dfb63058866cce86"
+dependencies = [
+ "bitcoin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "corepc-types"
+version = "0.17.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62d331cb4009f3cb5032e12f8bcd46c7ee6fd903b7106440d0ed7a1915be7804"
 dependencies = [
  "bitcoin",
  "serde",
@@ -15481,7 +15512,7 @@ source = "git+https://github.com/alpenlabs/alpen.git?tag=v0.6.0#81ea40ecb88516b3
 dependencies = [
  "anyhow",
  "bitcoin",
- "bitcoind-async-client",
+ "bitcoind-async-client 0.16.1",
  "hex",
  "rand 0.8.8",
  "reqwest 0.12.28",
@@ -15825,7 +15856,7 @@ source = "git+https://github.com/alpenlabs/alpen.git?tag=v0.6.0#81ea40ecb88516b3
 dependencies = [
  "anyhow",
  "async-trait",
- "bitcoind-async-client",
+ "bitcoind-async-client 0.16.1",
  "strata-asm-params",
  "strata-config",
  "strata-ol-params",
