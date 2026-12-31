@@ -3,6 +3,7 @@
 
 use std::{
     cell::Cell,
+    fmt::Debug,
     sync::{atomic::Ordering, Arc},
 };
 
@@ -23,21 +24,26 @@ use alpen_witness::RangeWitnessExtractor;
 use eyre::{bail, Context};
 use reth_chainspec::ChainSpec;
 use reth_db_common::init::init_genesis_with_settings;
+use reth_ethereum_primitives::EthPrimitives;
 use reth_evm::{
     execute::{BlockBuilder, BlockBuilderOutcome},
-    ConfigureEvm, NextBlockEnvAttributes,
+    ConfigureEvm, Database, NextBlockEnvAttributes,
 };
 use reth_primitives_traits::SealedHeader;
 use reth_provider::{
     providers::BlockchainProvider,
     test_utils::{create_test_provider_factory_with_chain_spec, MockNodeTypesWithDB},
     BlockWriter, ExecutionOutcome, HistoryWriter, OriginalValuesKnown, ProviderFactory,
-    StageCheckpointWriter, StateWriteConfig, StateWriter, StorageSettings, TrieWriter,
+    StageCheckpointWriter, StateProvider, StateWriteConfig, StateWriter, StorageSettings,
+    TrieWriter,
 };
 use reth_revm::{database::StateProviderDatabase, db::State};
 use strata_acct_types::Hash;
 
 use super::{accounts::SignedTx, store::MemAccessedStateStore};
+
+#[cfg(test)]
+mod da_fee_tests;
 
 /// The spec version every generated block is built and stamped under. It
 /// matches the version the SP1 guests prove under.
@@ -79,6 +85,8 @@ pub(crate) struct BuiltBlock {
 pub(crate) struct DevChain {
     factory: ProviderFactory<MockNodeTypesWithDB>,
     evm_config: MultiSpecEvmConfig,
+    /// The version every block is built and stamped under.
+    spec_version: AlpenSpecId,
     chain_spec: Arc<ChainSpec>,
     base_fee_floor: u64,
     parent: SealedHeader,
@@ -86,8 +94,8 @@ pub(crate) struct DevChain {
 }
 
 impl DevChain {
-    pub(crate) fn new(params: &AlpenParams) -> eyre::Result<Self> {
-        let chain_spec = params.chain_spec(SPEC_VERSION).clone();
+    pub(crate) fn new(params: &AlpenParams, spec_version: AlpenSpecId) -> eyre::Result<Self> {
+        let chain_spec = params.chain_spec(spec_version).clone();
         let factory = create_test_provider_factory_with_chain_spec(chain_spec.clone());
         // The legacy layout keeps the history indices in MDBX, where
         // `build_block` can rebuild them from the changesets it writes. The
@@ -99,8 +107,9 @@ impl DevChain {
         Ok(Self {
             factory,
             evm_config: MultiSpecEvmConfig::new(params),
+            spec_version,
             chain_spec,
-            base_fee_floor: params.fee_spec().base_fee_floor(SPEC_VERSION),
+            base_fee_floor: params.fee_spec().base_fee_floor(spec_version),
             parent,
             accessed_state: Arc::new(MemAccessedStateStore::default()),
         })
@@ -128,77 +137,13 @@ impl DevChain {
             .with_bundle_update()
             .build();
 
-        let withdrawals = deposits
-            .iter()
-            .enumerate()
-            .map(|(index, (address, sats))| Withdrawal {
-                index: index as u64,
-                validator_index: 0,
-                address: *address,
-                // EIP-4895 amounts are in gwei.
-                amount: sats * GWEI_PER_SAT,
-            })
-            .collect();
-        let timestamp = self.parent.timestamp + BLOCK_TIME_SECS;
-        let attributes = NextBlockEnvAttributes {
-            timestamp,
-            suggested_fee_recipient: BENEFICIARY,
-            prev_randao: B256::ZERO,
-            gas_limit: self.parent.gas_limit,
-            parent_beacon_block_root: Some(B256::ZERO),
-            withdrawals: Some(Withdrawals::new(withdrawals)),
-            extra_data: Bytes::new(),
-            slot_number: None,
-        };
-
-        let mut evm_env = self
-            .evm_config
-            .config_for(SPEC_VERSION)
-            .next_evm_env(&self.parent, &attributes)?;
-        if let Some(base_fee) = next_floored_base_fee(
-            self.parent.header(),
-            self.chain_spec.as_ref(),
-            self.parent.number + 1,
-            timestamp,
-            self.base_fee_floor,
-        ) {
-            evm_env.block_env.basefee = base_fee;
-        }
-
-        let evm = self.evm_config.evm_with_env(&mut db, evm_env);
-        let ctx = self.evm_config.context_for_next_block_with(
-            &self.parent,
-            attributes,
-            HeaderExtra::new(SPEC_VERSION, DA_RATE),
-        )?;
-        let mut builder = self.evm_config.create_block_builder(evm, &self.parent, ctx);
-        let da_report = builder.evm().da_report_handle();
-        builder.apply_pre_execution_changes()?;
-
-        let mut outcomes = Vec::with_capacity(txs.len());
-        for (index, tx) in txs.into_iter().enumerate() {
-            da_report.store(DA_COVERAGE_UNKNOWN, Ordering::Relaxed);
-            let success = Cell::new(false);
-            let output = Cell::new(Bytes::new());
-            builder.execute_transaction_with_result_closure(tx, |res| {
-                success.set(res.result.result.is_success());
-                output.set(res.result.result.output().cloned().unwrap_or_default());
-            })?;
-            if da_report.load(Ordering::Relaxed) == DA_COVERAGE_CAPPED {
-                bail!("tx {index} does not cover its DA fee; raise its gas limit");
-            }
-            outcomes.push(TxOutcome {
-                success: success.get(),
-                output: output.take(),
-            });
-        }
-
+        let (outcome, outcomes) = self.execute_block(&mut db, &state_provider, txs, deposits)?;
         let BlockBuilderOutcome {
             execution_result,
             hashed_state,
             trie_updates,
             block,
-        } = builder.finish(&state_provider, None)?;
+        } = outcome;
         let number = block.number;
         let hash = block.hash();
 
@@ -249,6 +194,88 @@ impl DevChain {
             witness: record,
             state_changes,
         })
+    }
+
+    /// Executes and seals the next block on `db`, without persisting it.
+    ///
+    /// `db` reads the state at the parent block. `state_provider` is the same state, for the
+    /// state root.
+    fn execute_block<DB>(
+        &self,
+        db: &mut State<DB>,
+        state_provider: &dyn StateProvider,
+        txs: Vec<SignedTx>,
+        deposits: &[(Address, u64)],
+    ) -> eyre::Result<(BlockBuilderOutcome<EthPrimitives>, Vec<TxOutcome>)>
+    where
+        DB: Database<Error: Send + Sync + 'static> + Debug,
+    {
+        let withdrawals = deposits
+            .iter()
+            .enumerate()
+            .map(|(index, (address, sats))| Withdrawal {
+                index: index as u64,
+                validator_index: 0,
+                address: *address,
+                // EIP-4895 amounts are in gwei.
+                amount: sats * GWEI_PER_SAT,
+            })
+            .collect();
+        let timestamp = self.parent.timestamp + BLOCK_TIME_SECS;
+        let attributes = NextBlockEnvAttributes {
+            timestamp,
+            suggested_fee_recipient: BENEFICIARY,
+            prev_randao: B256::ZERO,
+            gas_limit: self.parent.gas_limit,
+            parent_beacon_block_root: Some(B256::ZERO),
+            withdrawals: Some(Withdrawals::new(withdrawals)),
+            extra_data: Bytes::new(),
+            slot_number: None,
+        };
+
+        let mut evm_env = self
+            .evm_config
+            .config_for(self.spec_version)
+            .next_evm_env(&self.parent, &attributes)?;
+        if let Some(base_fee) = next_floored_base_fee(
+            self.parent.header(),
+            self.chain_spec.as_ref(),
+            self.parent.number + 1,
+            timestamp,
+            self.base_fee_floor,
+        ) {
+            evm_env.block_env.basefee = base_fee;
+        }
+
+        let evm = self.evm_config.evm_with_env(db, evm_env);
+        let ctx = self.evm_config.context_for_next_block_with(
+            &self.parent,
+            attributes,
+            HeaderExtra::new(self.spec_version, DA_RATE),
+        )?;
+        let mut builder = self.evm_config.create_block_builder(evm, &self.parent, ctx);
+        let da_report = builder.evm().da_report_handle();
+        builder.apply_pre_execution_changes()?;
+
+        let mut outcomes = Vec::with_capacity(txs.len());
+        for (index, tx) in txs.into_iter().enumerate() {
+            da_report.store(DA_COVERAGE_UNKNOWN, Ordering::Relaxed);
+            let success = Cell::new(false);
+            let output = Cell::new(Bytes::new());
+            builder.execute_transaction_with_result_closure(tx, |res| {
+                success.set(res.result.result.is_success());
+                output.set(res.result.result.output().cloned().unwrap_or_default());
+            })?;
+            if da_report.load(Ordering::Relaxed) == DA_COVERAGE_CAPPED {
+                bail!("tx {index} does not cover its DA fee; raise its gas limit");
+            }
+            outcomes.push(TxOutcome {
+                success: success.get(),
+                output: output.take(),
+            });
+        }
+
+        Ok((builder.finish(state_provider, None)?, outcomes))
     }
 
     /// Records what the accessed-state exex would have stored for the block,

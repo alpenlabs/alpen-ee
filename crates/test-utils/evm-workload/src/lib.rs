@@ -15,6 +15,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+// The crate depends on itself in tests, to turn the generator on.
+#[cfg(test)]
+use alpen_test_utils_evm_workload as _;
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "generator")]

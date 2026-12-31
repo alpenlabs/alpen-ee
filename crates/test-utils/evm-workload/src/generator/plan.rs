@@ -24,7 +24,7 @@ use tracing::info;
 
 use super::{
     accounts::{Account, SignedTx},
-    chain::{BuiltBlock, DevChain, DA_RATE},
+    chain::{BuiltBlock, DevChain, DA_RATE, SPEC_VERSION},
     contracts,
     precompiles::{self, PrecompileOp},
 };
@@ -194,7 +194,7 @@ struct Pull {
 /// Builds a workload with `config`.
 pub fn generate(config: &Config) -> eyre::Result<(Workload, Summary)> {
     let params: AlpenParams = serde_json::from_str(DEV_PARAMS_JSON)?;
-    let mut generator = Generator::new(config.clone(), DevChain::new(&params)?);
+    let mut generator = Generator::new(config.clone(), DevChain::new(&params, SPEC_VERSION)?);
     let setup_blocks = generator.setup()?;
     generator.range(setup_blocks)
 }
