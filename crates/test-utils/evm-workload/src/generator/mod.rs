@@ -1,6 +1,7 @@
 //! Builds a workload on a throwaway reth database.
 //!
-//! Blocks are built with the sequencer's EVM config and stamped V2. Each
+//! Blocks are built with the sequencer's EVM config and stamped with
+//! the spec version of the workload. Each
 //! block's witness, state changes and accessed-state record come from the same
 //! functions the node uses, and the range witness comes from the production
 //! extractor.
@@ -14,6 +15,7 @@ mod store;
 
 use std::{fs, path::PathBuf};
 
+use alpen_params::AlpenSpecId;
 use clap::{Parser, ValueEnum};
 use eyre::Context;
 pub use plan::{generate, Config, Summary};
@@ -21,7 +23,10 @@ use tokio::task;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
-use crate::{workload_dir, MIXED_WORKLOAD, PRECOMPILES_WORKLOAD, WORKLOAD_FILE};
+use crate::{
+    workload_dir, MIXED_WORKLOAD, PRECOMPILES_WORKLOAD, V0_WORKLOAD, V1_WORKLOAD, V2_WORKLOAD,
+    WORKLOAD_FILE,
+};
 
 /// File the human-readable summary is stored in, next to the workload.
 pub const SUMMARY_FILE: &str = "summary.json";
@@ -33,6 +38,12 @@ pub enum Preset {
     Mixed,
     /// Ten blocks that each call every precompile.
     Precompiles,
+    /// A few blocks of V0.
+    V0,
+    /// A few blocks of V1, with delegated accounts.
+    V1,
+    /// A few blocks of V2, with delegated accounts.
+    V2,
 }
 
 impl Preset {
@@ -41,6 +52,9 @@ impl Preset {
         match self {
             Self::Mixed => MIXED_WORKLOAD,
             Self::Precompiles => PRECOMPILES_WORKLOAD,
+            Self::V0 => V0_WORKLOAD,
+            Self::V1 => V1_WORKLOAD,
+            Self::V2 => V2_WORKLOAD,
         }
     }
 
@@ -48,6 +62,9 @@ impl Preset {
         match self {
             Self::Mixed => Config::default(),
             Self::Precompiles => Config::precompiles(),
+            Self::V0 => Config::version(AlpenSpecId::V0),
+            Self::V1 => Config::version(AlpenSpecId::V1),
+            Self::V2 => Config::version(AlpenSpecId::V2),
         }
     }
 }
@@ -104,4 +121,37 @@ pub async fn run(args: Args) -> eyre::Result<()> {
     let size = fs::metadata(out.join(WORKLOAD_FILE))?.len();
     info!(out = %out.display(), size, "stored workload");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Workload;
+
+    /// Building a small workload again gives the checked-in bytes: the same
+    /// blocks, witnesses and state diff.
+    #[tokio::test]
+    async fn small_workloads_are_reproducible() {
+        for preset in [Preset::V0, Preset::V1, Preset::V2] {
+            let (workload, _) = task::spawn_blocking(move || generate(&preset.config()))
+                .await
+                .unwrap()
+                .unwrap();
+            let stored = fs::read(workload_dir(preset.name()).join(WORKLOAD_FILE)).unwrap();
+            let expected: Workload = bincode::deserialize(&stored).unwrap();
+            for (index, block) in workload.blocks.iter().enumerate() {
+                assert!(
+                    expected.blocks.get(index).map(|block| &block.block_rlp)
+                        == Some(&block.block_rlp),
+                    "block {index} of the {} workload changed",
+                    preset.name()
+                );
+            }
+            assert!(
+                bincode::serialize(&workload).unwrap() == stored,
+                "the {} workload changed",
+                preset.name()
+            );
+        }
+    }
 }

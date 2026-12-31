@@ -75,6 +75,11 @@ prover-workload:
     RUST_LOG=info cargo run --release -p alpen-test-utils-evm-workload --features generator -- --workload mixed
     RUST_LOG=info cargo run --release -p alpen-test-utils-evm-workload --features generator -- --workload precompiles
 
+# Regenerate the small EVM workload of each spec version
+[group('test')]
+version-workloads:
+    for version in v0 v1 v2; do cargo run -p alpen-test-utils-evm-workload --features generator -- --workload $version || exit 1; done
+
 # Cleans up proofs and profiling data generated
 [group('prover')]
 prover-clean:

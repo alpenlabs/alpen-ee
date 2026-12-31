@@ -1,9 +1,10 @@
-//! Generated EVM workloads for measuring the EE proofs.
+//! Generated EVM workloads for measuring the EE proofs and for checking that
+//! blocks keep executing as they did.
 //!
-//! A workload is a run of consecutive V2 blocks with real signed transactions,
-//! stored as the host-side data the provers build their inputs from: the blocks
-//! and their deposits, the chunk prover's pre-state, and the account prover's
-//! range witness and batch state diff. Proof inputs are rebuilt from these by
+//! A workload is a run of consecutive blocks of one spec version with real
+//! signed transactions, stored as the host-side data the provers build their
+//! inputs from: the blocks and their deposits, the chunk prover's pre-state, and
+//! the account prover's range witness and batch state diff. Proof inputs are rebuilt from these by
 //! the consumer, so a change to a proof statement changes code, not fixtures.
 //!
 //! The `generator` feature adds the generator that builds a workload on a
@@ -15,6 +16,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+// The crate depends on itself in tests, to turn the generator on.
+#[cfg(test)]
+use alpen_test_utils_evm_workload as _;
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "generator")]
@@ -33,6 +37,15 @@ pub const MIXED_WORKLOAD: &str = "mixed";
 /// Name of the checked-in workload that calls every precompile, which the
 /// chunk guest's precompile cost is measured on.
 pub const PRECOMPILES_WORKLOAD: &str = "precompiles";
+
+/// Name of the checked-in small workload of V0 blocks.
+pub const V0_WORKLOAD: &str = "v0";
+
+/// Name of the checked-in small workload of V1 blocks.
+pub const V1_WORKLOAD: &str = "v1";
+
+/// Name of the checked-in small workload of V2 blocks.
+pub const V2_WORKLOAD: &str = "v2";
 
 /// Returns the directory of the checked-in workload called `name`.
 pub fn workload_dir(name: &str) -> PathBuf {

@@ -8,8 +8,9 @@ use std::{
 
 use alloy_consensus::Header;
 use alloy_primitives::{keccak256, Address, Bytes, B256, U256};
+use alloy_sol_types::SolValue;
 use alpen_evm_ee::EvmPartialState;
-use alpen_params::{AlpenParams, DEV_PARAMS_JSON};
+use alpen_params::{AlpenParams, AlpenSpecId, DEV_PARAMS_JSON};
 use alpen_primitives::{address_to_subject, BRIDGEOUT_PRECOMPILE_ADDRESS, WEI_PER_BTC};
 use alpen_reth_evm::constants::SCHNORR_PRECOMPILE_ADDRESS;
 use alpen_reth_statediff::BatchBuilder;
@@ -24,7 +25,7 @@ use tracing::info;
 
 use super::{
     accounts::{Account, SignedTx},
-    chain::{BuiltBlock, DevChain, DA_RATE},
+    chain::{BuiltBlock, DevChain, DA_RATE, SPEC_VERSION},
     contracts,
     precompiles::{self, PrecompileOp},
 };
@@ -43,6 +44,7 @@ const PRECOMPILE_GAS: u64 = 100_000;
 /// BN254 pairing at 113,000 gas, plus its calldata.
 const PRECOMPILE_CHECK_GAS: u64 = 600_000;
 const DEPLOY_GAS: u64 = 3_000_000;
+const DELEGATION_GAS: u64 = 100_000;
 
 /// Setup transactions packed into one block, by kind. Each pack stays under
 /// the 30M dev block gas limit.
@@ -78,6 +80,12 @@ pub struct Config {
     /// precompile directly. Zero leaves the precompiles to the scheduled
     /// Schnorr calls.
     pub precompile_calls_per_block: u64,
+    /// The spec version of every block, setup included.
+    pub spec_version: AlpenSpecId,
+    /// The DA rate every block commits, in wei per byte.
+    pub da_rate: u64,
+    /// Whether the range sets, uses, moves and clears EIP-7702 delegations.
+    pub delegations: bool,
 }
 
 impl Default for Config {
@@ -92,6 +100,9 @@ impl Default for Config {
             min_txs_per_block: 10,
             max_txs_per_block: 30,
             precompile_calls_per_block: 0,
+            spec_version: SPEC_VERSION,
+            da_rate: DA_RATE,
+            delegations: false,
         }
     }
 }
@@ -106,6 +117,26 @@ impl Config {
             min_txs_per_block: 1,
             max_txs_per_block: 3,
             precompile_calls_per_block: 1,
+            ..Self::default()
+        }
+    }
+
+    /// A small workload of `spec_version`, to check that its blocks execute
+    /// as they did when it was built. From V1 on it has delegated accounts.
+    ///
+    /// The blocks pay nothing for DA. Up to V2 the DA size of an account with
+    /// a delegation depends on what the node has cached.
+    pub fn version(spec_version: AlpenSpecId) -> Self {
+        Self {
+            eoas: 60,
+            holders: 30,
+            traders: 10,
+            blocks: 12,
+            min_txs_per_block: 4,
+            max_txs_per_block: 8,
+            spec_version,
+            da_rate: 0,
+            delegations: spec_version >= AlpenSpecId::V1,
             ..Self::default()
         }
     }
@@ -141,6 +172,11 @@ enum Kind {
     BridgeOut,
     SchnorrVerify,
     TokenDeploy,
+    Delegate,
+    CallDelegated,
+    DelegatedTransfer,
+    Redelegate,
+    ClearDelegation,
     Precompile(PrecompileOp),
 }
 
@@ -158,6 +194,11 @@ impl Kind {
             Self::BridgeOut => "bridge_out",
             Self::SchnorrVerify => "schnorr_verify",
             Self::TokenDeploy => "token_deploy",
+            Self::Delegate => "delegate",
+            Self::CallDelegated => "call_delegated",
+            Self::DelegatedTransfer => "delegated_transfer",
+            Self::Redelegate => "redelegate",
+            Self::ClearDelegation => "clear_delegation",
             Self::Precompile(op) => op.name(),
         }
     }
@@ -194,7 +235,10 @@ struct Pull {
 /// Builds a workload with `config`.
 pub fn generate(config: &Config) -> eyre::Result<(Workload, Summary)> {
     let params: AlpenParams = serde_json::from_str(DEV_PARAMS_JSON)?;
-    let mut generator = Generator::new(config.clone(), DevChain::new(&params)?);
+    let mut generator = Generator::new(
+        config.clone(),
+        DevChain::new(&params, config.spec_version, config.da_rate)?,
+    );
     let setup_blocks = generator.setup()?;
     generator.range(setup_blocks)
 }
@@ -206,6 +250,9 @@ struct Generator {
     rng: ChaCha8Rng,
     funder: Account,
     eoas: Vec<Account>,
+    /// The accounts that delegate, one per block of the range. No random
+    /// transaction uses them, because token code rejects plain transfers.
+    delegators: Vec<Account>,
     token_a: Address,
     token_b: Address,
     pair: Address,
@@ -224,6 +271,10 @@ impl Generator {
         let eoas = (0..config.eoas as u64)
             .map(|index| Account::derive(config.seed, index))
             .collect();
+        let delegators = if config.delegations { config.blocks } else { 0 };
+        let delegators = (0..delegators)
+            .map(|index| Account::derive(config.seed, (config.eoas + index) as u64))
+            .collect();
         Self {
             chain_id: chain.chain_id(),
             rng: ChaCha8Rng::seed_from_u64(config.seed),
@@ -232,6 +283,7 @@ impl Generator {
             chain,
             funder: Account::dev_funder(),
             eoas,
+            delegators,
             token_a: Address::ZERO,
             token_b: Address::ZERO,
             pair: Address::ZERO,
@@ -250,7 +302,9 @@ impl Generator {
         let chain_id = self.chain_id;
 
         let addresses: Vec<Address> = self.eoas.iter().map(Account::address).collect();
-        for batch in addresses.chunks(FUNDING_PER_BLOCK) {
+        let delegators = self.delegators.iter().map(Account::address);
+        let funded: Vec<Address> = addresses.iter().copied().chain(delegators).collect();
+        for batch in funded.chunks(FUNDING_PER_BLOCK) {
             let txs = batch
                 .iter()
                 .map(|to| {
@@ -462,7 +516,7 @@ impl Generator {
             transactions: self.counts,
             deposits: deposit_count,
             gas_used,
-            da_rate_wei_per_byte: DA_RATE,
+            da_rate_wei_per_byte: self.config.da_rate,
         };
         Ok((workload, summary))
     }
@@ -492,6 +546,9 @@ impl Generator {
         }
         if index == self.config.blocks * 3 / 4 {
             planned.push(self.range_deploy(TOKEN_A_TAG));
+        }
+        if self.config.delegations {
+            planned.extend(self.delegations(index));
         }
 
         let count = self.between(
@@ -596,6 +653,11 @@ impl Generator {
             | Kind::BridgeOut
             | Kind::SchnorrVerify
             | Kind::TokenDeploy
+            | Kind::Delegate
+            | Kind::CallDelegated
+            | Kind::DelegatedTransfer
+            | Kind::Redelegate
+            | Kind::ClearDelegation
             | Kind::Precompile(_) => {
                 unreachable!("{kind:?} is scheduled, not drawn")
             }
@@ -692,6 +754,59 @@ impl Generator {
         Planned {
             kind: Kind::TokenDeploy,
             tx,
+            expected_output: None,
+        }
+    }
+
+    /// The delegation transactions of block `index`. Each block delegates one
+    /// more account to token A. The next block calls it, the one after has it
+    /// send, and the third moves its delegation, clears it, or leaves it.
+    fn delegations(&mut self, index: usize) -> Vec<Planned> {
+        let mut planned = vec![self.authorize(Kind::Delegate, index, self.token_a)];
+        if let Some(delegator) = index.checked_sub(1) {
+            // An approval writes to the storage of the delegated account. Its
+            // output shows that the token's code ran.
+            let spender = self.fresh_address();
+            let to = self.delegators[delegator].address();
+            planned.push(Planned {
+                kind: Kind::CallDelegated,
+                tx: self.funder_call(to, contracts::approve(spender, U256::from(TOKEN))),
+                expected_output: Some(true.abi_encode().into()),
+            });
+        }
+        if let Some(delegator) = index.checked_sub(2) {
+            let to = self.fresh_address();
+            planned.push(Planned {
+                kind: Kind::DelegatedTransfer,
+                tx: self.delegators[delegator].eip1559(
+                    self.chain_id,
+                    Some(to),
+                    U256::from(WEI_PER_BTC / 100),
+                    Bytes::new(),
+                    TRANSFER_GAS,
+                ),
+                expected_output: None,
+            });
+        }
+        if let Some(delegator) = index.checked_sub(3) {
+            planned.extend(match index % 3 {
+                0 => Some(self.authorize(Kind::Redelegate, delegator, self.token_b)),
+                1 => Some(self.authorize(Kind::ClearDelegation, delegator, Address::ZERO)),
+                _ => None,
+            });
+        }
+        planned
+    }
+
+    /// The funder sends the delegation of `delegator` to `target`.
+    fn authorize(&mut self, kind: Kind, delegator: usize, target: Address) -> Planned {
+        let authorization = self.delegators[delegator].authorize(self.chain_id, target);
+        let to = self.fresh_address();
+        Planned {
+            kind,
+            tx: self
+                .funder
+                .eip7702(self.chain_id, to, vec![authorization], DELEGATION_GAS),
             expected_output: None,
         }
     }

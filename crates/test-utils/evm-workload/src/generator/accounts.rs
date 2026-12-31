@@ -1,6 +1,7 @@
 //! Deterministic accounts and transaction signing.
 
-use alloy_consensus::{SignableTransaction, TxEip1559, TxLegacy};
+use alloy_consensus::{SignableTransaction, TxEip1559, TxEip7702, TxLegacy};
+use alloy_eips::eip7702::{Authorization, SignedAuthorization};
 use alloy_primitives::{b256, keccak256, Address, Bytes, TxKind, B256, U256};
 use alloy_signer::SignerSync;
 use alloy_signer_local::PrivateKeySigner;
@@ -112,6 +113,48 @@ impl Account {
             .expect("signing a hash with a local key cannot fail");
         let signed = TransactionSigned::from(tx.into_signed(signature));
         Recovered::new_unchecked(signed, self.address())
+    }
+
+    /// Signs a type-4 transaction calling `to` that carries `authorizations`.
+    pub(crate) fn eip7702(
+        &mut self,
+        chain_id: u64,
+        to: Address,
+        authorizations: Vec<SignedAuthorization>,
+        gas_limit: u64,
+    ) -> SignedTx {
+        let tx = TxEip7702 {
+            chain_id,
+            nonce: self.next_nonce(),
+            gas_limit,
+            max_fee_per_gas: MAX_FEE_PER_GAS,
+            max_priority_fee_per_gas: MAX_PRIORITY_FEE_PER_GAS,
+            to,
+            value: U256::ZERO,
+            access_list: Default::default(),
+            authorization_list: authorizations,
+            input: Bytes::new(),
+        };
+        let signature = self
+            .signer
+            .sign_hash_sync(&tx.signature_hash())
+            .expect("signing a hash with a local key cannot fail");
+        let signed = TransactionSigned::from(tx.into_signed(signature));
+        Recovered::new_unchecked(signed, self.address())
+    }
+
+    /// Signs an authorization that delegates this account to `target`; the zero address clears it.
+    pub(crate) fn authorize(&mut self, chain_id: u64, target: Address) -> SignedAuthorization {
+        let authorization = Authorization {
+            chain_id: U256::from(chain_id),
+            address: target,
+            nonce: self.next_nonce(),
+        };
+        let signature = self
+            .signer
+            .sign_hash_sync(&authorization.signature_hash())
+            .expect("signing a hash with a local key cannot fail");
+        authorization.into_signed(signature)
     }
 
     fn next_nonce(&mut self) -> u64 {
