@@ -46,6 +46,7 @@ sequencer = [
   "dep:alpen-da-types",
   "dep:alpen-exec-chain",
   "dep:alpen-sequencer",
+  "dep:alpen-storage-api",
   "dep:alpen-exex",
   "dep:alpen-primitives",
   "dep:alpen-reth-statediff",
@@ -68,6 +69,11 @@ sequencer = [
   "dep:thiserror",
   "dep:zkaleido",
   "dep:zkaleido-native-adapter",
+  "dep:async-trait",
+  "dep:strata-snark-acct-types",
+  "dep:strata-predicate",
+  "dep:strata-retry",
+  "dep:ssz",
 ]
 # SP1 remote proving for the EE chunk + acct provers. Required for
 # production; native-only test builds can drop this feature. Only
@@ -103,6 +109,8 @@ alpen-evm-ee = { workspace = true, optional = true }
 alpen-exec-chain = { workspace = true, optional = true }
 alpen-exex = { workspace = true, optional = true }
 alpen-genesis.workspace = true
+alpen-ol-api.workspace = true
+alpen-ol-client.workspace = true
 alpen-ol-tracker.workspace = true
 alpen-params.workspace = true
 alpen-primitives = { workspace = true, optional = true }
@@ -114,13 +122,13 @@ alpen-reth-rpc.workspace = true
 alpen-reth-statediff = { workspace = true, optional = true }
 alpen-rpc-server.workspace = true
 alpen-sequencer = { workspace = true, optional = true }
-alpen-storage-api.workspace = true
+alpen-storage-api = { workspace = true, optional = true }
 alpen-storage-store.workspace = true
 alpen-witness = { workspace = true, optional = true }
 bitcoind-async-client = { workspace = true, optional = true }
 k256 = { workspace = true, optional = true }
 metrics.workspace = true
-ssz.workspace = true
+ssz = { workspace = true, optional = true }
 strata-acct-types.workspace = true
 strata-btcio = { workspace = true, optional = true }
 strata-codec = { workspace = true, optional = true }
@@ -129,15 +137,13 @@ strata-config.workspace = true
 strata-db-types = { workspace = true, optional = true }
 strata-identifiers.workspace = true
 strata-logging.workspace = true
-strata-ol-rpc-api = { workspace = true, features = ["client"] }
-strata-ol-rpc-types.workspace = true
 strata-paas = { workspace = true, optional = true }
-strata-predicate.workspace = true
+strata-predicate = { workspace = true, optional = true }
 strata-primitives.workspace = true
-strata-retry.workspace = true
+strata-retry = { workspace = true, optional = true }
 strata-service.workspace = true
 strata-snark-acct-runtime = { workspace = true, optional = true }
-strata-snark-acct-types.workspace = true
+strata-snark-acct-types = { workspace = true, optional = true }
 zkaleido = { workspace = true, optional = true }
 zkaleido-native-adapter = { workspace = true, optional = true }
 zkaleido-sp1-host = { workspace = true, optional = true }
@@ -146,10 +152,9 @@ zkaleido-sp1-host = { workspace = true, optional = true }
 alloy-genesis.workspace = true
 alloy-primitives.workspace = true
 anyhow.workspace = true
-async-trait.workspace = true
+async-trait = { workspace = true, optional = true }
 clap.workspace = true
 eyre.workspace = true
-http.workspace = true
 jsonrpsee = { workspace = true, features = ["http-client", "server", "macros"] }
 reth-chainspec.workspace = true
 reth-cli.workspace = true
@@ -177,5 +182,4 @@ zkaleido-sp1-groth16-verifier = { workspace = true, optional = true }
 
 [dev-dependencies]
 alpen-storage-mdbx.workspace = true
-proptest.workspace = true
 tokio = { workspace = true, features = ["test-util"] }

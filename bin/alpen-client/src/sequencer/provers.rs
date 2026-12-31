@@ -18,7 +18,7 @@
 use std::{num::NonZeroUsize, sync::Arc};
 
 use alloy_primitives::{Address, B256};
-use alpen_common::SequencerOLClient;
+use alpen_ol_client::OLClientKind;
 use alpen_params::AlpenParams;
 use alpen_storage_api::{AccessedStateStore, BatchStorage, ChunkStorage};
 use alpen_storage_store::{NodeStorage, SequencerDatabases};
@@ -53,7 +53,7 @@ pub(crate) struct EeProverInputs<P> {
 pub(crate) async fn launch<P>(
     service_executor: &ServiceExecutor,
     dbs: &SequencerDatabases,
-    ol_client: Arc<dyn SequencerOLClient + Send + Sync>,
+    ol_client: Arc<OLClientKind>,
     inputs: EeProverInputs<P>,
 ) -> eyre::Result<Arc<PaasBatchProver>>
 where
