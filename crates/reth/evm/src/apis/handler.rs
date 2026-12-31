@@ -140,7 +140,7 @@ where
                     + (gas.reservoir() as u128)
                     + (gas.refunded() as u128);
                 let remaining_value = U256::from(remaining_gas) * U256::from(effective_gas_price);
-                let diff_size = calc_diff_size(context.evm_state());
+                let diff_size = calc_diff_size(context.evm_state(), context.spec_version());
                 let uncapped_da_fee = self.da_rate.saturating_mul(U256::from(diff_size));
 
                 // Cap the fee at the unused authorized gas (never fail, never over-charge).

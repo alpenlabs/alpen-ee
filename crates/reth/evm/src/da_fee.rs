@@ -9,7 +9,9 @@
 //! the chunk proof must all compute the identical `diff_size` (and therefore the
 //! identical post-charge balances / state root). [`calc_diff_size`] is a pure,
 //! order-independent integer sum over the change-set — fixed per-field byte costs plus the
-//! length of any deployed bytecode — so it reproduces exactly across all three.
+//! length of any deployed bytecode. From V3 on it therefore reproduces exactly across all
+//! three. Up to V2 it can differ for accounts with an EIP-7702 delegation (see `writes_code`),
+//! which is why blocks of those versions commit a DA rate of 0 ([`next_block_da_rate`]).
 //!
 //! This routine is intended to be the single source of truth for DA sizing — the
 //! in-EVM charge and the fee-estimation RPCs must both call it, so a quote can never
@@ -22,7 +24,7 @@
 use alpen_params::AlpenSpecId;
 use alpen_primitives::BPS_DENOMINATOR;
 use reth_evm::Database;
-use revm::state::EvmState;
+use revm::state::{Account, EvmState};
 use revm_primitives::{KECCAK_EMPTY, U256};
 
 use crate::apis::AlpenEvmContext;
@@ -103,14 +105,15 @@ pub const DA_COVERAGE_CAPPED: u64 = 2;
 /// Computes the DA `diff_size` (in bytes) for a single transaction's state change-set.
 ///
 /// `state` is the post-execution [`EvmState`] for the transaction. Every touched account
-/// contributes its key and its trimmed balance/nonce delta; a transaction that changes an
-/// account's code — contract *creation* or an EIP-7702 delegation — additionally contributes
-/// the code-hash register and the length of the written bytecode; and every changed storage
-/// slot contributes a fixed key/value cost. The costs are summed directly — no discount,
-/// compression, or fixed-overhead adjustment is applied.
+/// contributes its key and its trimmed balance/nonce delta; an account whose code is written
+/// under the rule of `version` (see `writes_code`) additionally contributes the code-hash
+/// register and the length of the written bytecode; and every changed storage slot contributes
+/// a fixed key/value cost. The costs are summed directly — no discount, compression, or
+/// fixed-overhead adjustment is applied.
 ///
-/// The result is deterministic and independent of map iteration order.
-pub fn calc_diff_size(state: &EvmState) -> u64 {
+/// The result is independent of map iteration order. From V3 on it depends only on the
+/// transaction and the state before it, not on what a node has cached.
+pub fn calc_diff_size(state: &EvmState, version: AlpenSpecId) -> u64 {
     let mut diff_size: u64 = 0;
 
     for account in state.values() {
@@ -122,26 +125,7 @@ pub fn calc_diff_size(state: &EvmState) -> u64 {
         // Balance + nonce deltas, encoded the same way for every touched account.
         diff_size = diff_size.saturating_add(ACCOUNT_KEY_BYTES + ACCOUNT_INFO_BYTES);
 
-        // The code-hash register and deployed bytecode reach L1 DA whenever a transaction
-        // changes an account's code. Two cases produce that in one transaction:
-        //   * contract *creation* (`is_created`), which writes freshly deployed bytecode;
-        //   * an EIP-7702 authorization, which installs a delegation designator on an existing
-        //     (non-created) account — revm records it as a touched account whose code is an
-        //     `Eip7702` bytecode, so `is_created` is NOT set. Alpen enables Prague at genesis and
-        //     accepts type-4 txs, so this path is live.
-        // Charge both so a type-4 authorization is never under-sized; a plain call to an
-        // existing contract leaves the code unchanged and is charged for neither.
-        //
-        // This sizes on the *presence* of created / delegation code, not a diff against the
-        // pre-transaction hash — the per-transaction change-set does not carry the original
-        // hash. It therefore over-charges only the rare tx sent from an already-delegated
-        // account whose delegation is unchanged (a bounded `CODE_HASH_BYTES` + 23 designator
-        // bytes) and never under-charges. Overcharging is the accepted trade-off.
-        let code_written = match &account.info.code {
-            Some(code) if code.is_eip7702() => true,
-            Some(_) | None => account.is_created() && account.info.code_hash != KECCAK_EMPTY,
-        };
-        if code_written {
+        if writes_code(account, version) {
             diff_size = diff_size.saturating_add(CODE_HASH_BYTES);
             if let Some(code) = &account.info.code {
                 diff_size = diff_size.saturating_add(code.original_byte_slice().len() as u64);
@@ -176,13 +160,40 @@ pub fn calc_diff_size(state: &EvmState) -> u64 {
     diff_size
 }
 
+/// Returns whether `account` pays for a code write under the rule of `version`.
+///
+/// A transaction writes code when it creates a contract or applies an EIP-7702 authorization.
+/// Both put the code-hash register into the state diff, and new code its bytes.
+///
+/// From V3 on, an account pays only if the transaction changed its code: the code hash after the
+/// transaction differs from the one before. Clearing a delegation is a change and pays for the
+/// register alone. A contract created and destroyed in the same transaction leaves no code
+/// behind, so it pays nothing for code.
+///
+/// Up to V2, a created contract pays, and so does every touched account that has a delegation
+/// *loaded*. That covers a new delegation, but also an unchanged one, and whether an unchanged
+/// one is loaded is not a property of the transaction. The payload builder can have it from the
+/// parent block's cached accounts where a validator reading the database does not, and then the
+/// two charge different fees. The rule stays because blocks of these versions are part of the
+/// chain. [`next_block_da_rate`] keeps it harmless for new ones.
+fn writes_code(account: &Account, version: AlpenSpecId) -> bool {
+    if version >= AlpenSpecId::V3 {
+        return !account.is_selfdestructed()
+            && account.info.code_hash != account.original_info.code_hash;
+    }
+    match &account.info.code {
+        Some(code) if code.is_eip7702() => true,
+        Some(_) | None => account.is_created() && account.info.code_hash != KECCAK_EMPTY,
+    }
+}
+
 /// Returns the DA rate a new block built under `version` commits, from the parent's rate and the
 /// sequencer's configured `candidate_rate`.
 ///
 /// The payload builder stamps this rate and the RPC quotes it, so the two cannot differ.
 ///
 /// Below V3 the rate is 0 whatever the config says. The size rule of those versions can charge the
-/// builder and a validator differently for one transaction (see [`calc_diff_size`]), and only a
+/// builder and a validator differently for one transaction (see `writes_code`), and only a
 /// rate of 0 makes that harmless. This is sequencer policy, not a consensus rule: a rate decrease
 /// is always valid, so every node accepts these blocks. From V3 on the rate follows the config,
 /// within the bound of [`constrain_next_da_rate`].
@@ -267,7 +278,7 @@ pub fn bounded_da_fee(da_rate: U256, diff_size: u64, remaining_value: U256) -> U
         .min(remaining_value)
 }
 
-/// Read access to the raw EVM state change-set on the concrete EVM context.
+/// Read access to the raw EVM state change-set and the spec version on the concrete EVM context.
 ///
 /// The generic revm `Handler` cannot reach the whole `EvmState` through `JournalTr`, but
 /// the concrete [`AlpenEvmContext`] exposes it via its journal. The DA charge binds to this
@@ -276,17 +287,24 @@ pub fn bounded_da_fee(da_rate: U256, diff_size: u64, remaining_value: U256) -> U
 pub trait DaStateAccess {
     /// Returns the transaction's state change-set.
     fn evm_state(&self) -> &EvmState;
+
+    /// Returns the Alpen spec version the transaction runs under.
+    fn spec_version(&self) -> AlpenSpecId;
 }
 
 impl<DB: Database> DaStateAccess for AlpenEvmContext<DB> {
     fn evm_state(&self) -> &EvmState {
         &self.journaled_state.state
     }
+
+    fn spec_version(&self) -> AlpenSpecId {
+        self.cfg.spec.version()
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use revm::state::{Account, AccountInfo, Bytecode, EvmStorageSlot};
+    use revm::state::{AccountInfo, Bytecode, EvmStorageSlot};
     use revm_primitives::{Address, Bytes, B256, U256};
 
     use super::*;
@@ -350,7 +368,7 @@ mod tests {
 
     #[test]
     fn empty_state_is_zero() {
-        assert_eq!(calc_diff_size(&EvmState::default()), 0);
+        assert_eq!(calc_diff_size(&EvmState::default(), AlpenSpecId::V2), 0);
     }
 
     #[test]
@@ -360,13 +378,13 @@ mod tests {
             Address::repeat_byte(1),
             Account::from(AccountInfo::default()),
         )]);
-        assert_eq!(calc_diff_size(&state), 0);
+        assert_eq!(calc_diff_size(&state, AlpenSpecId::V2), 0);
     }
 
     #[test]
     fn single_eoa() {
         let state = state_of([(Address::repeat_byte(1), touched_eoa())]);
-        assert_eq!(calc_diff_size(&state), ACCOUNT_BASE);
+        assert_eq!(calc_diff_size(&state, AlpenSpecId::V2), ACCOUNT_BASE);
     }
 
     #[test]
@@ -375,8 +393,11 @@ mod tests {
         // nonce deltas — the code-hash register is unset — so it costs exactly an EOA.
         let eoa = state_of([(Address::repeat_byte(1), touched_eoa())]);
         let contract = state_of([(Address::repeat_byte(1), touched_contract())]);
-        assert_eq!(calc_diff_size(&contract), calc_diff_size(&eoa));
-        assert_eq!(calc_diff_size(&contract), ACCOUNT_BASE);
+        assert_eq!(
+            calc_diff_size(&contract, AlpenSpecId::V2),
+            calc_diff_size(&eoa, AlpenSpecId::V2)
+        );
+        assert_eq!(calc_diff_size(&contract, AlpenSpecId::V2), ACCOUNT_BASE);
     }
 
     #[test]
@@ -385,7 +406,7 @@ mod tests {
         let state = state_of([(Address::repeat_byte(1), created_contract(&code))]);
         // Account entry + the code-hash register + every byte of the deployed bytecode.
         assert_eq!(
-            calc_diff_size(&state),
+            calc_diff_size(&state, AlpenSpecId::V2),
             ACCOUNT_BASE + CODE_HASH_BYTES + code.len() as u64
         );
     }
@@ -401,10 +422,10 @@ mod tests {
             .original_byte_slice()
             .len() as u64;
         assert_eq!(
-            calc_diff_size(&state),
+            calc_diff_size(&state, AlpenSpecId::V2),
             ACCOUNT_BASE + CODE_HASH_BYTES + designator_len
         );
-        assert!(calc_diff_size(&state) > ACCOUNT_BASE);
+        assert!(calc_diff_size(&state, AlpenSpecId::V2) > ACCOUNT_BASE);
     }
 
     #[test]
@@ -423,7 +444,7 @@ mod tests {
         let state = state_of([(Address::repeat_byte(1), account)]);
         // Account base + the storage-map framing + one changed slot's key/value.
         assert_eq!(
-            calc_diff_size(&state),
+            calc_diff_size(&state, AlpenSpecId::V2),
             ACCOUNT_BASE + STORAGE_ACCOUNT_OVERHEAD_BYTES + (SLOT_KEY_BYTES + SLOT_VALUE_BYTES)
         );
     }
@@ -444,9 +465,12 @@ mod tests {
         );
         let small_state = state_of([(Address::repeat_byte(1), small)]);
         let full_state = state_of([(Address::repeat_byte(1), full)]);
-        assert_eq!(calc_diff_size(&small_state), calc_diff_size(&full_state));
         assert_eq!(
-            calc_diff_size(&full_state),
+            calc_diff_size(&small_state, AlpenSpecId::V2),
+            calc_diff_size(&full_state, AlpenSpecId::V2)
+        );
+        assert_eq!(
+            calc_diff_size(&full_state, AlpenSpecId::V2),
             ACCOUNT_BASE + STORAGE_ACCOUNT_OVERHEAD_BYTES + (SLOT_KEY_BYTES + SLOT_VALUE_BYTES)
         );
     }
@@ -457,7 +481,10 @@ mod tests {
         let b = (Address::repeat_byte(2), touched_contract());
         let forward = state_of([a.clone(), b.clone()]);
         let backward = state_of([b, a]);
-        assert_eq!(calc_diff_size(&forward), calc_diff_size(&backward));
+        assert_eq!(
+            calc_diff_size(&forward, AlpenSpecId::V2),
+            calc_diff_size(&backward, AlpenSpecId::V2)
+        );
     }
 
     #[test]
@@ -491,6 +518,80 @@ mod tests {
             U256::ZERO
         );
         assert_eq!(bounded_da_fee(da_rate, 50, U256::ZERO), U256::ZERO);
+    }
+
+    fn v3_size(account: Account) -> u64 {
+        let state = state_of([(Address::repeat_byte(1), account)]);
+        calc_diff_size(&state, AlpenSpecId::V3)
+    }
+
+    /// `account` with `original` as what it held before the transaction.
+    fn changed_from(mut account: Account, original: AccountInfo) -> Account {
+        account.original_info = Box::new(original);
+        account
+    }
+
+    #[test]
+    fn v3_charges_for_created_code() {
+        let code = [0x60u8, 0x00];
+        let account = changed_from(created_contract(&code), AccountInfo::default());
+        assert_eq!(
+            v3_size(account),
+            ACCOUNT_BASE + CODE_HASH_BYTES + code.len() as u64
+        );
+    }
+
+    #[test]
+    fn v3_charges_for_a_new_or_moved_delegation() {
+        let designator_len = Bytecode::new_eip7702(Address::ZERO)
+            .original_byte_slice()
+            .len() as u64;
+        let previous = Bytecode::new_eip7702(Address::repeat_byte(0x43));
+        for original in [
+            AccountInfo::default(),
+            AccountInfo {
+                code_hash: previous.hash_slow(),
+                code: Some(previous),
+                ..AccountInfo::default()
+            },
+        ] {
+            assert_eq!(
+                v3_size(changed_from(delegated_eoa(), original)),
+                ACCOUNT_BASE + CODE_HASH_BYTES + designator_len
+            );
+        }
+    }
+
+    #[test]
+    fn v3_charges_a_cleared_delegation_for_the_code_hash_alone() {
+        let account = changed_from(touched_eoa(), delegated_eoa().info);
+        assert_eq!(v3_size(account), ACCOUNT_BASE + CODE_HASH_BYTES);
+    }
+
+    /// The bug the V3 rule fixes: up to V2 the size of the same change depends on whether the
+    /// delegation is loaded.
+    #[test]
+    fn v3_ignores_whether_an_unchanged_delegation_is_loaded() {
+        let loaded = delegated_eoa();
+        let mut not_loaded = loaded.clone();
+        not_loaded.info.code = None;
+        not_loaded.original_info.code = None;
+
+        assert_eq!(v3_size(loaded.clone()), ACCOUNT_BASE);
+        assert_eq!(v3_size(not_loaded.clone()), ACCOUNT_BASE);
+
+        let v2_size = |account| {
+            let state = state_of([(Address::repeat_byte(1), account)]);
+            calc_diff_size(&state, AlpenSpecId::V2)
+        };
+        assert_ne!(v2_size(loaded), v2_size(not_loaded));
+    }
+
+    #[test]
+    fn v3_does_not_charge_for_code_created_and_destroyed() {
+        let mut account = changed_from(created_contract(&[0x60, 0x00]), AccountInfo::default());
+        account.mark_selfdestruct();
+        assert_eq!(v3_size(account), ACCOUNT_BASE);
     }
 
     /// Below V3 no config and no parent rate can turn the DA fee on.

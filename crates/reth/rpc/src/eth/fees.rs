@@ -129,7 +129,6 @@ where
             .transact_call_at(request, at, EvmOverrides::new(state_override, None))
             .await?;
         let gas_used = res.result.tx_gas_used();
-        let diff_size = calc_diff_size(&res.state);
 
         // Read the base fee and any historical DA rate from the header of the block the
         // transaction is simulated against (`at`). Falls back to the latest header when `at`
@@ -149,6 +148,8 @@ where
         let header_extra = HeaderExtra::of_header(header.header())
             .map_err(ProviderError::other)
             .map_err(EthApiError::from_eth_err::<ProviderError>)?;
+        // The simulation ran under this header's version, so its size rule is the one to quote.
+        let diff_size = calc_diff_size(&res.state, header_extra.spec_version());
         let da_rate = da_rate_override
             .map(|candidate| next_block_quote_rate(header.number(), header_extra, candidate))
             .unwrap_or_else(|| header_extra.da_rate().unwrap_or(0));
