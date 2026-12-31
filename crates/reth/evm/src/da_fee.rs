@@ -19,6 +19,7 @@
 //! all the components (rpc, execution, guest) can access it without necessarily
 //! depending on heavy reth crates.
 
+use alpen_params::AlpenSpecId;
 use alpen_primitives::BPS_DENOMINATOR;
 use reth_evm::Database;
 use revm::state::EvmState;
@@ -173,6 +174,27 @@ pub fn calc_diff_size(state: &EvmState) -> u64 {
     }
 
     diff_size
+}
+
+/// Returns the DA rate a new block built under `version` commits, from the parent's rate and the
+/// sequencer's configured `candidate_rate`.
+///
+/// The payload builder stamps this rate and the RPC quotes it, so the two cannot differ.
+///
+/// Below V3 the rate is 0 whatever the config says. The size rule of those versions can charge the
+/// builder and a validator differently for one transaction (see [`calc_diff_size`]), and only a
+/// rate of 0 makes that harmless. This is sequencer policy, not a consensus rule: a rate decrease
+/// is always valid, so every node accepts these blocks. From V3 on the rate follows the config,
+/// within the bound of [`constrain_next_da_rate`].
+pub fn next_block_da_rate(
+    version: AlpenSpecId,
+    parent_rate: Option<u64>,
+    candidate_rate: u64,
+) -> u64 {
+    if version < AlpenSpecId::V3 {
+        return 0;
+    }
+    constrain_next_da_rate(parent_rate, candidate_rate)
 }
 
 /// Caps a candidate DA rate to the increase covered by the fee-quote safety margin.
@@ -469,5 +491,24 @@ mod tests {
             U256::ZERO
         );
         assert_eq!(bounded_da_fee(da_rate, 50, U256::ZERO), U256::ZERO);
+    }
+
+    /// Below V3 no config and no parent rate can turn the DA fee on.
+    #[test]
+    fn next_block_rate_is_zero_below_v3() {
+        for version in [AlpenSpecId::V0, AlpenSpecId::V1, AlpenSpecId::V2] {
+            for parent_rate in [None, Some(0), Some(100)] {
+                assert_eq!(next_block_da_rate(version, parent_rate, u64::MAX), 0);
+            }
+        }
+    }
+
+    #[test]
+    fn next_block_rate_follows_the_bounded_config_from_v3() {
+        assert_eq!(next_block_da_rate(AlpenSpecId::V3, None, 500), 500);
+        assert_eq!(next_block_da_rate(AlpenSpecId::V3, Some(100), 105), 105);
+        assert_eq!(next_block_da_rate(AlpenSpecId::V3, Some(100), 500), 110);
+        // The first V3 block after a V2 block, whose rate the guard held at 0.
+        assert_eq!(next_block_da_rate(AlpenSpecId::V3, Some(0), 500), 1);
     }
 }

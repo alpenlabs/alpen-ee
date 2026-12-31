@@ -432,6 +432,8 @@ pub(crate) struct FullNodeConfig {
 }
 
 /// Contents of `[sequencer.da_fee_rate]`.
+///
+/// Blocks below spec version V3 commit a rate of 0 whatever is set here.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "policy", rename_all = "snake_case")]
 pub(crate) enum DaFeeRateConfig {
