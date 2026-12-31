@@ -110,7 +110,7 @@ alpen-test-utils-evm-workload = { path = "crates/test-utils/evm-workload" }
 alpen-witness = { path = "crates/witness" }
 # zkcrypto BLS12-381, the backend of the EIP-2537 precompiles. The SP1 chunk
 # guest replaces it with sp1-patches/bls12_381 through [patch.crates-io].
-bls12_381 = { version = "0.8.0", default-features = false, features = [
+bls12_381 = { version = "0.9.2", default-features = false, features = [
   "groups",
   "pairings",
   "alloc",
