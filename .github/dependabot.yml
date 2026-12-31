@@ -53,6 +53,15 @@ updates:
       - dependency-name: "ssz*"
       - dependency-name: "tree_hash*"
       - dependency-name: "bitcoin-bosd"
+      # proptest 1.12 changed the RNG behind `TestRng`, and
+      # proptest-arbitrary-interop 0.1.0 no longer compiles against it.
+      # reth-primitives-traits pulls that crate in, and it has had no release
+      # since 2022. Patch updates still come through. Lift this once reth
+      # drops the crate or a fixed release ships.
+      - dependency-name: "proptest"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     # Group non-security updates
     groups:
       rust-dependencies:
