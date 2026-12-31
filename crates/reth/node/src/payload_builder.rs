@@ -12,7 +12,7 @@ use alpen_primitives::{
 };
 use alpen_reth_evm::{
     base_fee::next_floored_base_fee,
-    da_fee::{constrain_next_da_rate, DA_COVERAGE_CAPPED, DA_COVERAGE_UNKNOWN},
+    da_fee::{next_block_da_rate, DA_COVERAGE_CAPPED, DA_COVERAGE_UNKNOWN},
 };
 use reth_basic_payload_builder::*;
 use reth_chainspec::{ChainSpec, ChainSpecProvider, EthChainSpec, EthereumHardforks};
@@ -238,13 +238,14 @@ where
     // charges. Execution charges the stamp's rate and the assembler writes the same stamp
     // into the header, so the charge and the commitment cannot drift and the block
     // re-executes to the same state root. V0 headers have no rate field, so V0 blocks charge
-    // no DA fee, just like the blocks the deployed V0 binary builds.
+    // no DA fee, just like the blocks the deployed V0 binary builds. V1 and V2 blocks commit a
+    // rate of 0 whatever the config says.
     let parent_rate = HeaderExtra::of_header(parent_header.header())
         .map_err(PayloadBuilderError::other)?
         .da_rate();
     let header_extra = HeaderExtra::new(
         spec_version,
-        constrain_next_da_rate(parent_rate, candidate_da_rate),
+        next_block_da_rate(spec_version, parent_rate, candidate_da_rate),
     );
     let da_rate = header_extra.da_rate().unwrap_or(0);
     let versioned_config = evm_config.config_for(spec_version);
@@ -594,7 +595,7 @@ mod tests {
             number: 1,
             gas_limit: 30_000_000,
             base_fee_per_gas: Some(7),
-            extra_data: HeaderExtra::new(AlpenSpecId::V1, PARENT_RATE)
+            extra_data: HeaderExtra::new(AlpenSpecId::V3, PARENT_RATE)
                 .encode()
                 .into(),
             ..Default::default()
@@ -606,7 +607,7 @@ mod tests {
                     withdrawals: Some(Vec::new()),
                     ..Default::default()
                 },
-                AlpenSpecId::V1,
+                AlpenSpecId::V3,
             )
         };
 
@@ -670,6 +671,50 @@ mod tests {
             .expect("empty payload builds");
 
         assert!(payload.block().header().extra_data.is_empty());
+    }
+
+    /// V1 and V2 blocks commit a rate of 0 even when both the config and the parent have a rate
+    /// above zero, so a wrong config cannot turn the DA fee on before V3.
+    #[test]
+    fn payloads_below_v3_commit_a_zero_da_rate() {
+        let evm_spec: EvmSpec =
+            serde_json::from_str(r#"{"config":{"chainId":2892,"shanghaiTime":0}}"#)
+                .expect("genesis document parses");
+        let builder = AlpenPayloadBuilder::new(
+            NoopProvider::default(),
+            NoopTransactionPool::default(),
+            MultiSpecEvmConfig::new(&test_params(evm_spec)),
+            EthereumBuilderConfig::default(),
+            DaFeeRateHandle::fixed(1_000),
+            FeeSpec::new(SpecVersioned::new(0)),
+        );
+
+        for spec_version in [AlpenSpecId::V1, AlpenSpecId::V2] {
+            let parent = Arc::new(SealedHeader::seal_slow(Header {
+                number: 1,
+                gas_limit: 30_000_000,
+                base_fee_per_gas: Some(7),
+                extra_data: HeaderExtra::new(spec_version, 100).encode().into(),
+                ..Default::default()
+            }));
+            let attributes = AlpenPayloadAttributes::new_from_eth(
+                EthPayloadAttributes {
+                    timestamp: 1,
+                    withdrawals: Some(Vec::new()),
+                    ..Default::default()
+                },
+                spec_version,
+            );
+
+            let payload = builder
+                .build_empty_payload(PayloadConfig::new(parent, attributes, PayloadId::default()))
+                .expect("empty payload builds");
+
+            assert_eq!(
+                HeaderExtra::decode(&payload.block().header().extra_data),
+                Ok(HeaderExtra::new(spec_version, 0))
+            );
+        }
     }
 
     /// The builder holds a block to its own version's floor, so it builds what

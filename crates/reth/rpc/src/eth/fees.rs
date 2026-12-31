@@ -15,7 +15,7 @@ use alloy_rpc_types_eth::{
 };
 use alpen_params::HeaderExtra;
 use alpen_primitives::BPS_DENOMINATOR;
-use alpen_reth_evm::da_fee::{calc_diff_size, constrain_next_da_rate, DA_RATE_SAFETY_MARGIN_BPS};
+use alpen_reth_evm::da_fee::{calc_diff_size, next_block_da_rate, DA_RATE_SAFETY_MARGIN_BPS};
 use async_trait::async_trait;
 use jsonrpsee::{core::RpcResult, proc_macros::rpc};
 use reth_provider::ProviderError;
@@ -46,6 +46,23 @@ pub(crate) fn da_fee_to_gas(da_fee: U256, base_fee: u64) -> u64 {
     }
     let base = U256::from(base_fee);
     ((da_fee + base - U256::from(1u64)) / base).saturating_to::<u64>()
+}
+
+/// Returns the DA rate to quote for the block after the one at `head_number`, from the head's
+/// stamp and the configured `candidate_rate`.
+///
+/// The next block's version is not known here, so the quote uses the head's. On the last block
+/// before V3 activates it is therefore still 0. Genesis has no stamp, so it says nothing about
+/// the version of block 1. The quote there is the full candidate, the most block 1 can commit.
+fn next_block_quote_rate(head_number: u64, head_extra: HeaderExtra, candidate_rate: u64) -> u64 {
+    if head_number == 0 {
+        return candidate_rate;
+    }
+    next_block_da_rate(
+        head_extra.spec_version(),
+        head_extra.da_rate(),
+        candidate_rate,
+    )
 }
 
 /// Components of a transaction's DA fee, measured by simulating it once.
@@ -112,7 +129,6 @@ where
             .transact_call_at(request, at, EvmOverrides::new(state_override, None))
             .await?;
         let gas_used = res.result.tx_gas_used();
-        let diff_size = calc_diff_size(&res.state);
 
         // Read the base fee and any historical DA rate from the header of the block the
         // transaction is simulated against (`at`). Falls back to the latest header when `at`
@@ -129,13 +145,14 @@ where
                 .map_err(EthApiError::from_eth_err::<ProviderError>)?
                 .ok_or_else(|| EthApiError::HeaderNotFound(BlockNumberOrTag::Latest.into()))?,
         };
-        let committed_da_rate = HeaderExtra::of_header(header.header())
+        let header_extra = HeaderExtra::of_header(header.header())
             .map_err(ProviderError::other)
-            .map_err(EthApiError::from_eth_err::<ProviderError>)?
-            .da_rate();
+            .map_err(EthApiError::from_eth_err::<ProviderError>)?;
+        // The simulation ran under this header's version, so its size rule is the one to quote.
+        let diff_size = calc_diff_size(&res.state, header_extra.spec_version());
         let da_rate = da_rate_override
-            .map(|candidate| constrain_next_da_rate(committed_da_rate, candidate))
-            .unwrap_or_else(|| committed_da_rate.unwrap_or(0));
+            .map(|candidate| next_block_quote_rate(header.number(), header_extra, candidate))
+            .unwrap_or_else(|| header_extra.da_rate().unwrap_or(0));
         let base_fee = header.base_fee_per_gas().unwrap_or_default();
         let da_fee = quote_da_fee(da_rate, diff_size);
 
@@ -256,5 +273,34 @@ where
             effective_gas,
             total_fee,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alpen_params::AlpenSpecId;
+
+    use super::*;
+
+    #[test]
+    fn quote_is_zero_on_a_head_below_v3() {
+        for version in [AlpenSpecId::V0, AlpenSpecId::V1, AlpenSpecId::V2] {
+            let head = HeaderExtra::new(version, 100);
+            assert_eq!(next_block_quote_rate(1, head, 500), 0, "{version:?}");
+        }
+    }
+
+    #[test]
+    fn quote_follows_the_bounded_config_from_v3() {
+        let head = HeaderExtra::new(AlpenSpecId::V3, 100);
+        assert_eq!(next_block_quote_rate(1, head, 105), 105);
+        assert_eq!(next_block_quote_rate(1, head, 500), 110);
+    }
+
+    /// Block 1 may be a V3 block, and nothing bounds its rate.
+    #[test]
+    fn quote_on_genesis_is_the_config() {
+        let genesis = HeaderExtra::new(AlpenSpecId::V0, 0);
+        assert_eq!(next_block_quote_rate(0, genesis, 500), 500);
     }
 }
