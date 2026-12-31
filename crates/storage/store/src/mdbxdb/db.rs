@@ -174,15 +174,29 @@ impl NodeDb for NodeDbMdbx {
         let db_block = block.into();
 
         self.env.update(|w| {
-            if w.get::<ExecBlockSchema>(&hash)?.is_none() {
+            let mut hashes_at_height = w
+                .get::<ExecBlocksAtHeightSchema>(&height)?
+                .unwrap_or_default();
+            let is_stored = w.get::<ExecBlockSchema>(&hash)?.is_some();
+            let is_indexed = hashes_at_height.contains(&hash);
+
+            // Both rows are written and deleted together. Finding both is a
+            // plain re-save, as genesis gets on every sequencer start.
+            if is_stored != is_indexed {
+                warn!(
+                    blockhash = ?hash,
+                    height,
+                    is_stored,
+                    is_indexed,
+                    "exec block and height index disagree; restoring the missing row"
+                );
+            }
+
+            if !is_stored {
                 w.put::<ExecBlockSchema>(&hash, &db_block)?;
                 w.put::<ExecBlockPayloadSchema>(&hash, &payload)?;
             }
-
-            let mut hashes_at_height = w.get::<ExecBlocksAtHeightSchema>(&height)?.unwrap_or_default();
-            if hashes_at_height.contains(&hash) {
-                warn!(blockhash = ?hash, "Inconsistent DB state; blockhash present in height index without corresponding exec block");
-            } else {
+            if !is_indexed {
                 hashes_at_height.push(hash);
                 w.put::<ExecBlocksAtHeightSchema>(&height, &hashes_at_height)?;
             }
@@ -803,6 +817,69 @@ mod tests {
 
     fn save_block(db: &NodeDbMdbx, block: ExecBlockRecord) {
         db.save_exec_block(block, vec![]).unwrap();
+    }
+
+    fn assert_stored_and_indexed_once(db: &NodeDbMdbx, height: u64, hash: Hash) {
+        db.env
+            .view(|r| {
+                assert!(r.get::<ExecBlockSchema>(&hash)?.is_some());
+                assert!(r.get::<ExecBlockPayloadSchema>(&hash)?.is_some());
+                assert_eq!(
+                    r.get::<ExecBlocksAtHeightSchema>(&height)?,
+                    Some(vec![hash])
+                );
+                Ok::<_, DbError>(())
+            })
+            .unwrap();
+    }
+
+    #[test]
+    fn save_exec_block_twice_keeps_one_index_entry() {
+        let db = temp_db();
+        let hash = hash_from_u8(0);
+        let block = create_exec_block(0, Hash::default(), hash, 0);
+
+        save_block(&db, block.clone());
+        save_block(&db, block);
+
+        assert_stored_and_indexed_once(&db, 0, hash);
+    }
+
+    #[test]
+    fn save_exec_block_restores_missing_block_row() {
+        let db = temp_db();
+        let hash = hash_from_u8(0);
+        let block = create_exec_block(0, Hash::default(), hash, 0);
+        save_block(&db, block.clone());
+        db.env
+            .update(|w| {
+                w.delete::<ExecBlockSchema>(&hash)?;
+                w.delete::<ExecBlockPayloadSchema>(&hash)?;
+                Ok::<_, DbError>(())
+            })
+            .unwrap();
+
+        save_block(&db, block);
+
+        assert_stored_and_indexed_once(&db, 0, hash);
+    }
+
+    #[test]
+    fn save_exec_block_restores_missing_index_entry() {
+        let db = temp_db();
+        let hash = hash_from_u8(0);
+        let block = create_exec_block(0, Hash::default(), hash, 0);
+        save_block(&db, block.clone());
+        db.env
+            .update(|w| {
+                w.delete::<ExecBlocksAtHeightSchema>(&0)?;
+                Ok::<_, DbError>(())
+            })
+            .unwrap();
+
+        save_block(&db, block);
+
+        assert_stored_and_indexed_once(&db, 0, hash);
     }
 
     #[test]
