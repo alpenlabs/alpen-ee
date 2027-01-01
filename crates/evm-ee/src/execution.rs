@@ -262,10 +262,13 @@ mod tests {
         BlockBody, Header, Sealable, TxLegacy, proofs::calculate_transaction_root,
     };
     use alloy_rlp::decode_exact;
-    use alpen_acct_types::{ExecBlock, ExecPartialState};
+    use alpen_acct_types::{ExecBlock, ExecHeader, ExecPartialState};
     use alpen_chain_types::{OutputTransfer, SubjectDepositData};
     use alpen_params::{DEV_PARAMS_JSON, HeaderExtra};
-    use alpen_test_utils_evm_workload::{MIXED_WORKLOAD, Workload, workload_dir};
+    use alpen_test_utils_evm_workload::{
+        MIXED_WORKLOAD, PRECOMPILES_WORKLOAD, V0_WORKLOAD, V1_WORKLOAD, V2_WORKLOAD, Workload,
+        WorkloadBlock, workload_dir,
+    };
     use reth_consensus::ConsensusError;
     use reth_consensus_common::validation::MAX_RLP_BLOCK_SIZE;
     use reth_ethereum_primitives::{Transaction, TransactionSigned};
@@ -314,6 +317,78 @@ mod tests {
         }
     }
 
+    /// The deposits `block` mints.
+    fn block_inputs(block: &WorkloadBlock) -> ExecInputs {
+        let mut inputs = ExecInputs::new_empty();
+        for deposit in &block.deposits {
+            inputs.add_subject_deposit(SubjectDepositData::new(
+                SubjectId::from(deposit.dest_subject),
+                BitcoinAmount::try_from(deposit.sats).expect("deposit amount fits"),
+            ));
+        }
+        inputs
+    }
+
+    /// Executes every block of a workload on the state the one before left,
+    /// and checks it the way the chunk proof does, up to the state root.
+    fn replay(name: &str, spec_version: AlpenSpecId) {
+        let workload = Workload::load(&workload_dir(name)).expect("load workload");
+        let env = EvmExecutionEnvironment::new(&dev_params(), spec_version);
+        let mut state: EvmPartialState =
+            decode_buf_exact(&workload.chunk_pre_state).expect("decode pre-state");
+        let mut parent =
+            EvmHeader::new(decode_exact(&workload.prev_header_rlp[..]).expect("decode header"));
+
+        for stored in &workload.blocks {
+            let block = EvmBlock::new(decode_exact(&stored.block_rlp[..]).expect("decode block"));
+            let header = block.get_header().clone();
+            let number = header.header().number;
+
+            env.verify_header(&parent, &header)
+                .unwrap_or_else(|error| panic!("{name} block {number}: {error}"));
+            env.verify_block_pre_execution(&block, &block_inputs(stored))
+                .unwrap_or_else(|error| panic!("{name} block {number}: {error}"));
+            let output = env
+                .execute_block(&state, block)
+                .unwrap_or_else(|error| panic!("{name} block {number}: {error}"));
+            env.verify_block_post_execution(&header, &output, output.outputs())
+                .unwrap_or_else(|error| panic!("{name} block {number}: {error}"));
+            env.merge_write_into_state(&mut state, output.write_batch())
+                .expect("merge block writes");
+            assert_eq!(
+                state.compute_state_root(),
+                header.get_state_root(),
+                "{name} block {number}"
+            );
+            parent = header;
+        }
+    }
+
+    #[test]
+    fn v0_blocks_execute_to_their_state_roots() {
+        replay(V0_WORKLOAD, AlpenSpecId::V0);
+    }
+
+    #[test]
+    fn v1_blocks_execute_to_their_state_roots() {
+        replay(V1_WORKLOAD, AlpenSpecId::V1);
+    }
+
+    #[test]
+    fn v2_blocks_execute_to_their_state_roots() {
+        replay(V2_WORKLOAD, AlpenSpecId::V2);
+    }
+
+    #[test]
+    fn mixed_blocks_execute_to_their_state_roots() {
+        replay(MIXED_WORKLOAD, FIXTURE_SPEC_VERSION);
+    }
+
+    #[test]
+    fn precompile_blocks_execute_to_their_state_roots() {
+        replay(PRECOMPILES_WORKLOAD, FIXTURE_SPEC_VERSION);
+    }
+
     fn load_workload() -> Workload {
         Workload::load(&workload_dir(MIXED_WORKLOAD)).expect("load workload")
     }
@@ -322,18 +397,10 @@ mod tests {
         let workload = load_workload();
         let first = workload.blocks.first().expect("workload has blocks");
 
-        let mut inputs = ExecInputs::new_empty();
-        for deposit in &first.deposits {
-            inputs.add_subject_deposit(SubjectDepositData::new(
-                SubjectId::from(deposit.dest_subject),
-                BitcoinAmount::try_from(deposit.sats).expect("deposit amount fits"),
-            ));
-        }
-
         Fixture {
             parent: decode_exact(&workload.prev_header_rlp[..]).expect("decode prev header"),
             block: decode_exact(&first.block_rlp[..]).expect("decode block"),
-            inputs,
+            inputs: block_inputs(first),
             pre_state: decode_buf_exact(&workload.chunk_pre_state).expect("decode pre-state"),
         }
     }

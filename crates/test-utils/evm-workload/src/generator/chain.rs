@@ -39,11 +39,11 @@ use strata_acct_types::Hash;
 
 use super::{accounts::SignedTx, store::MemAccessedStateStore};
 
-/// The spec version every generated block is built and stamped under. It
-/// matches the version the SP1 guests prove under.
+/// The spec version of the workloads the provers run on. It matches the version
+/// the SP1 guests prove under.
 pub(crate) const SPEC_VERSION: AlpenSpecId = AlpenSpecId::V2;
 
-/// DA rate stamped into every block, in wei per DA byte. About what a 2 sat/vB
+/// DA rate those workloads stamp into every block, in wei per DA byte. About what a 2 sat/vB
 /// L1 fee rate gives, so the in-EVM DA charge runs with a realistic value.
 pub(crate) const DA_RATE: u64 = 5_000_000_000;
 
@@ -79,6 +79,10 @@ pub(crate) struct BuiltBlock {
 pub(crate) struct DevChain {
     factory: ProviderFactory<MockNodeTypesWithDB>,
     evm_config: MultiSpecEvmConfig,
+    /// The version every block is built and stamped under.
+    spec_version: AlpenSpecId,
+    /// The DA rate every block commits. A V0 stamp has no room for it.
+    da_rate: u64,
     chain_spec: Arc<ChainSpec>,
     base_fee_floor: u64,
     parent: SealedHeader,
@@ -86,8 +90,12 @@ pub(crate) struct DevChain {
 }
 
 impl DevChain {
-    pub(crate) fn new(params: &AlpenParams) -> eyre::Result<Self> {
-        let chain_spec = params.chain_spec(SPEC_VERSION).clone();
+    pub(crate) fn new(
+        params: &AlpenParams,
+        spec_version: AlpenSpecId,
+        da_rate: u64,
+    ) -> eyre::Result<Self> {
+        let chain_spec = params.chain_spec(spec_version).clone();
         let factory = create_test_provider_factory_with_chain_spec(chain_spec.clone());
         // The legacy layout keeps the history indices in MDBX, where
         // `build_block` can rebuild them from the changesets it writes. The
@@ -99,8 +107,10 @@ impl DevChain {
         Ok(Self {
             factory,
             evm_config: MultiSpecEvmConfig::new(params),
+            spec_version,
+            da_rate,
             chain_spec,
-            base_fee_floor: params.fee_spec().base_fee_floor(SPEC_VERSION),
+            base_fee_floor: params.fee_spec().base_fee_floor(spec_version),
             parent,
             accessed_state: Arc::new(MemAccessedStateStore::default()),
         })
@@ -153,7 +163,7 @@ impl DevChain {
 
         let mut evm_env = self
             .evm_config
-            .config_for(SPEC_VERSION)
+            .config_for(self.spec_version)
             .next_evm_env(&self.parent, &attributes)?;
         if let Some(base_fee) = next_floored_base_fee(
             self.parent.header(),
@@ -169,7 +179,7 @@ impl DevChain {
         let ctx = self.evm_config.context_for_next_block_with(
             &self.parent,
             attributes,
-            HeaderExtra::new(SPEC_VERSION, DA_RATE),
+            HeaderExtra::new(self.spec_version, self.da_rate),
         )?;
         let mut builder = self.evm_config.create_block_builder(evm, &self.parent, ctx);
         let da_report = builder.evm().da_report_handle();

@@ -1,0 +1,30 @@
+{
+  "seed": 0,
+  "eoas": 60,
+  "holders": 30,
+  "traders": 10,
+  "setup_blocks": 6,
+  "first_block": 7,
+  "last_block": 18,
+  "transactions": {
+    "bridge_out": 1,
+    "call_delegated": 11,
+    "clear_delegation": 3,
+    "delegate": 12,
+    "delegated_transfer": 10,
+    "legacy_transfer": 5,
+    "native_to_fresh_address": 5,
+    "native_transfer": 26,
+    "redelegate": 3,
+    "schnorr_verify": 3,
+    "swap": 4,
+    "token_approve": 4,
+    "token_deploy": 2,
+    "token_to_new_holder": 9,
+    "token_transfer": 18,
+    "token_transfer_from": 4
+  },
+  "deposits": 1,
+  "gas_used": 4704391,
+  "da_rate_wei_per_byte": 0
+}

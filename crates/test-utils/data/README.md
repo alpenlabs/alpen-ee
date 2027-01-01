@@ -14,7 +14,7 @@ Read by:
 
 ## `workloads/<name>/`
 
-EVM workloads made by `alpen-test-utils-evm-workload`: a run of consecutive V2 blocks with real signed transactions, built on the `params/dev.json` chain. Each directory holds:
+EVM workloads made by `alpen-test-utils-evm-workload`: a run of consecutive blocks of one spec version with real signed transactions, built on the `params/dev.json` chain. Each directory holds:
 
 - `workload.bin`: the blocks and their deposits, plus the host-side data the provers build their inputs from. That is the chunk prover's pre-state, the account prover's range witness, and the batch state diff. The crate's `Workload` type defines the encoding.
 - `summary.json`: the generator settings, the block range, and how many transactions of each kind the range holds. Nothing reads it; it is there for reviewers.
@@ -47,7 +47,7 @@ Then regenerate the chunk proof prover-perf reads (see `bin/prover-perf/README.m
 
 Read by:
 
-- `alpen-evm-ee` execution tests (`src/execution.rs`), on the first block of `mixed`
+- `alpen-evm-ee` execution tests (`src/execution.rs`), which execute all blocks
 - `alpen-proof-chunk`, whose `test-utils` feature builds a chunk proof input from a workload
 - `alpen-prover-perf`, for both guests' inputs and native tests
 
@@ -72,4 +72,24 @@ The same `just prover-workload` regenerates it. Nothing proves it, so no proof n
 
 Read by:
 
+- `alpen-evm-ee` execution tests (`src/execution.rs`), which execute all blocks
 - `alpen-prover-perf`, for the `alpen-chunk-precompiles` program
+
+### `workloads/v0/`, `workloads/v1/`, `workloads/v2/`
+
+Twelve small blocks of each spec version, over 60 EOAs. They show that blocks of every version a network may hold still execute to the state root in their header. Setup and transactions are those of `mixed`, in smaller numbers.
+
+From V1 on there are EIP-7702 delegations on top. Each block delegates one more account to a token. The next block calls that account, the one after has it send a transfer, and a third of the accounts then move their delegation and a third clear it.
+
+The DA rate of these blocks is 0. Up to V2 the DA size of an account with a delegation depends on what the node has cached, so blocks with a rate could not be checked reliably. The transaction cases in `crates/reth/evm/tests/transactions` cover the DA fee.
+
+Regenerate them with:
+
+```shell
+just version-workloads
+```
+
+Read by:
+
+- `alpen-evm-ee` execution tests (`src/execution.rs`), which execute all blocks
+- `alpen-test-utils-evm-workload`, whose test builds them again and expects the same bytes

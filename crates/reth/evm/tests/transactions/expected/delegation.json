@@ -1,0 +1,1163 @@
+{
+  "a delegated account calls itself": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 43105,
+          "changes": {
+            "beneficiary": {
+              "balance": "+86210000000000"
+            },
+            "x": {
+              "balance": "-86210000000000",
+              "nonce": 2,
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "a delegated account sends": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 21000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+42000000000000"
+            },
+            "missing": {
+              "balance": "+1000000000000000000"
+            },
+            "x": {
+              "balance": "-1000042000000000000",
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ]
+  },
+  "authorization for another chain": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+92000000000000"
+            },
+            "sender": {
+              "balance": "-92000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+92975000000000"
+            },
+            "sender": {
+              "balance": "-92975000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "authorization of a contract": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+92000000000000"
+            },
+            "sender": {
+              "balance": "-92000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+92975000000000"
+            },
+            "sender": {
+              "balance": "-92975000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "authorization with a high signature": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+92000000000000"
+            },
+            "sender": {
+              "balance": "-92000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+92975000000000"
+            },
+            "sender": {
+              "balance": "-92975000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "authorization with a wrong nonce": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+92000000000000"
+            },
+            "sender": {
+              "balance": "-92000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+92975000000000"
+            },
+            "sender": {
+              "balance": "-92975000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "authorization with the maximum nonce": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+92000000000000"
+            },
+            "sender": {
+              "balance": "-92000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+92975000000000"
+            },
+            "sender": {
+              "balance": "-92975000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "authorization without a valid signature": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+92000000000000"
+            },
+            "sender": {
+              "balance": "-92000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "da": {
+            "bytes": 195,
+            "coverage": "full",
+            "fee": "975000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+92975000000000"
+            },
+            "sender": {
+              "balance": "-92975000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "call a delegated account": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 43105,
+          "changes": {
+            "beneficiary": {
+              "balance": "+86210000000000"
+            },
+            "sender": {
+              "balance": "-86210000000000",
+              "nonce": 1
+            },
+            "x": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "call a delegated account that reverts": {
+    "v0, v1, v2": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 43109,
+          "changes": {
+            "beneficiary": {
+              "balance": "+86218000000000"
+            },
+            "sender": {
+              "balance": "-86218000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "call an account that delegates to a delegated account": {
+    "v0, v1, v2": [
+      {
+        "status": "halt: invalid opcode",
+        "execution": {
+          "gas_used": 1000000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+2000000000000000"
+            },
+            "sender": {
+              "balance": "-2000000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "call an account that delegates to a precompile": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 21000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+42000000000000"
+            },
+            "sender": {
+              "balance": "-1000042000000000000",
+              "nonce": 1
+            },
+            "x": {
+              "balance": "+1000000000000000000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "clear a delegation": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+73600000000000"
+            },
+            "sender": {
+              "balance": "-73600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 2,
+              "code": ""
+            }
+          }
+        }
+      }
+    ]
+  },
+  "clear a delegation and set it again": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 56800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+113600000000000"
+            },
+            "sender": {
+              "balance": "-113600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 3
+            }
+          }
+        }
+      }
+    ]
+  },
+  "clear without a delegation": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+73600000000000"
+            },
+            "sender": {
+              "balance": "-73600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "da": {
+            "bytes": 260,
+            "coverage": "full",
+            "fee": "1300000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+74900000000000"
+            },
+            "sender": {
+              "balance": "-74900000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+73600000000000"
+            },
+            "sender": {
+              "balance": "-73600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "da": {
+            "bytes": 315,
+            "coverage": "full",
+            "fee": "1575000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+75175000000000"
+            },
+            "sender": {
+              "balance": "-75175000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate a missing account": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+92000000000000"
+            },
+            "sender": {
+              "balance": "-92000000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "da": {
+            "bytes": 315,
+            "coverage": "full",
+            "fee": "1575000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+93575000000000"
+            },
+            "sender": {
+              "balance": "-93575000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate and call": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 55605,
+          "changes": {
+            "beneficiary": {
+              "balance": "+111210000000000"
+            },
+            "sender": {
+              "balance": "-111210000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000",
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 55605,
+          "da": {
+            "bytes": 340,
+            "coverage": "full",
+            "fee": "1700000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+112910000000000"
+            },
+            "sender": {
+              "balance": "-112910000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000",
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate and clear": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 56800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+113600000000000"
+            },
+            "sender": {
+              "balance": "-113600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 56800,
+          "da": {
+            "bytes": 260,
+            "coverage": "full",
+            "fee": "1300000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+114900000000000"
+            },
+            "sender": {
+              "balance": "-114900000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate and revert": {
+    "v0": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 55609,
+          "changes": {
+            "beneficiary": {
+              "balance": "+111218000000000"
+            },
+            "sender": {
+              "balance": "-111218000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "revert",
+        "execution": {
+          "gas_used": 55609,
+          "da": {
+            "bytes": 250,
+            "coverage": "full",
+            "fee": "1250000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+112468000000000"
+            },
+            "sender": {
+              "balance": "-112468000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate and run out of gas": {
+    "v0": [
+      {
+        "status": "halt: out of gas",
+        "execution": {
+          "gas_used": 987500,
+          "changes": {
+            "beneficiary": {
+              "balance": "+1975000000000000"
+            },
+            "sender": {
+              "balance": "-1975000000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "halt: out of gas",
+        "execution": {
+          "gas_used": 987500,
+          "da": {
+            "bytes": 250,
+            "coverage": "full",
+            "fee": "1250000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+1976250000000000"
+            },
+            "sender": {
+              "balance": "-1976250000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate in one transaction and call in the next": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+73600000000000"
+            },
+            "sender": {
+              "balance": "-73600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      },
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 43105,
+          "changes": {
+            "beneficiary": {
+              "balance": "+86210000000000"
+            },
+            "sender": {
+              "balance": "-86210000000000",
+              "nonce": 2
+            },
+            "x": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate on every chain": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+73600000000000"
+            },
+            "sender": {
+              "balance": "-73600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "da": {
+            "bytes": 315,
+            "coverage": "full",
+            "fee": "1575000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+75175000000000"
+            },
+            "sender": {
+              "balance": "-75175000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate the sender": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+73600000000000"
+            },
+            "sender": {
+              "balance": "-73600000000000",
+              "nonce": 2,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "da": {
+            "bytes": 250,
+            "coverage": "full",
+            "fee": "1250000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+74850000000000"
+            },
+            "sender": {
+              "balance": "-74850000000000",
+              "nonce": 2,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate to the same target": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+73600000000000"
+            },
+            "sender": {
+              "balance": "-73600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 2
+            }
+          }
+        }
+      }
+    ]
+  },
+  "delegate twice": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 56800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+113600000000000"
+            },
+            "sender": {
+              "balance": "-113600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 2,
+              "code": "0xef01000000000000000000000000000000000000005000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 56800,
+          "da": {
+            "bytes": 315,
+            "coverage": "full",
+            "fee": "1575000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+115175000000000"
+            },
+            "sender": {
+              "balance": "-115175000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 2,
+              "code": "0xef01000000000000000000000000000000000000005000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inner call to a delegated account": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 70423,
+          "changes": {
+            "beneficiary": {
+              "balance": "+140846000000000"
+            },
+            "sender": {
+              "balance": "-140846000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            },
+            "x": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "invalid and valid authorizations": {
+    "v0": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 83500,
+          "changes": {
+            "beneficiary": {
+              "balance": "+167000000000000"
+            },
+            "sender": {
+              "balance": "-167000000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ],
+    "v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 83500,
+          "da": {
+            "bytes": 315,
+            "coverage": "full",
+            "fee": "1575000000000"
+          },
+          "changes": {
+            "beneficiary": {
+              "balance": "+168575000000000"
+            },
+            "sender": {
+              "balance": "-168575000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 1,
+              "code": "0xef01000000000000000000000000000000000000003000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "invalid authorization of a delegated account": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 46000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+92000000000000"
+            },
+            "sender": {
+              "balance": "-92000000000000",
+              "nonce": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "redelegate": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 36800,
+          "changes": {
+            "beneficiary": {
+              "balance": "+73600000000000"
+            },
+            "sender": {
+              "balance": "-73600000000000",
+              "nonce": 1
+            },
+            "x": {
+              "nonce": 2,
+              "code": "0xef01000000000000000000000000000000000000005000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "self-destruct to a delegated account": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 28603,
+          "changes": {
+            "beneficiary": {
+              "balance": "+57206000000000"
+            },
+            "sender": {
+              "balance": "-57206000000000",
+              "nonce": 1
+            },
+            "target": {
+              "balance": "-1000000000000000000"
+            },
+            "x": {
+              "balance": "+1000000000000000000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "static call to a delegated account": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 48316,
+          "changes": {
+            "beneficiary": {
+              "balance": "+96632000000000"
+            },
+            "sender": {
+              "balance": "-96632000000000",
+              "nonce": 1
+            },
+            "target": {
+              "storage": {
+                "0x0": "0x1"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "transfer to a delegated account": {
+    "v0, v1, v2": [
+      {
+        "status": "success",
+        "execution": {
+          "gas_used": 21000,
+          "changes": {
+            "beneficiary": {
+              "balance": "+42000000000000"
+            },
+            "sender": {
+              "balance": "-1000042000000000000",
+              "nonce": 1
+            },
+            "x": {
+              "balance": "+1000000000000000000"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
