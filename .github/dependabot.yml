@@ -62,6 +62,31 @@ updates:
         update-types:
           - "version-update:semver-minor"
           - "version-update:semver-major"
+      # reth installs the Prometheus recorder through its own copy of metrics,
+      # and each incompatible version has a separate global recorder. On a
+      # newer version than reth's, our code compiles and CI passes, but none
+      # of our metrics are exported. Bump it together with reth.
+      - dependency-name: "metrics"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
+      # We pass its `Client` to strata-btcio, so both must use the same
+      # version. Bump it together with the strata-* tag.
+      - dependency-name: "bitcoind-async-client"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
+      # The SP1 chunk guest replaces bls12_381 with an sp1-patches fork of one
+      # exact version, and the patch does not apply to any other. Bump it when
+      # sp1-patches ships a matching tag.
+      - dependency-name: "bls12_381"
+      # Only the test workload generator uses p256 directly. revm and the SP1
+      # fork are on 0.13, so a newer version breaks the generator's code and
+      # only adds a second copy to the build. Bump it together with revm.
+      - dependency-name: "p256"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     # Group non-security updates
     groups:
       rust-dependencies:
