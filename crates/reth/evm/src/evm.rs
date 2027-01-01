@@ -1,7 +1,7 @@
 use core::error;
 use std::sync::{atomic::AtomicU64, Arc};
 
-use reth_evm::{eth::EthEvmContext, precompiles::PrecompilesMap, Database, EvmEnv, EvmFactory};
+use reth_evm::{precompiles::PrecompilesMap, Database, EvmEnv, EvmFactory};
 use revm::{
     context::{
         result::{EVMError, HaltReason},
@@ -11,11 +11,14 @@ use revm::{
     interpreter::interpreter::EthInterpreter,
     Context, Inspector, MainBuilder, MainContext,
 };
-use revm_primitives::{hardfork::SpecId, U256};
+use revm_primitives::U256;
 use strata_bridge_params::BridgeParams;
 
 use crate::{
-    apis::AlpenAlloyEvm, da_fee::DA_COVERAGE_UNKNOWN, precompiles::create_precompiles_map,
+    apis::{AlpenAlloyEvm, AlpenEvmContext},
+    da_fee::DA_COVERAGE_UNKNOWN,
+    precompiles::create_precompiles_map,
+    spec::AlpenEvmSpec,
 };
 
 /// Per-transaction gas-limit cap, as a multiple of the block gas limit.
@@ -50,11 +53,12 @@ pub const TX_GAS_LIMIT_BLOCK_MULTIPLE: u64 = 4;
 /// therefore ride the per-execution EVM rather than shared factory state, which keeps
 /// concurrent executions race-free.
 ///
-/// The factory must not depend on the Alpen spec version. reth creates the EVM before it has
-/// the block's execution context, and the node's multi-version config hands every version the
-/// same factory. A per-version EVM setting has to travel on the execution context and be
-/// applied in [`create_executor`](reth_evm::block::BlockExecutorFactory::create_executor),
-/// the way the DA rate is.
+/// The factory holds nothing per version, and the node's multi-version config hands every
+/// version the same one. The version arrives in the env's spec ([`AlpenEvmSpec`]), on every
+/// path that creates an EVM, RPC included, and picks the precompiles. A per-block setting has
+/// to travel on the execution context instead and be applied in
+/// [`create_executor`](reth_evm::block::BlockExecutorFactory::create_executor), the way the
+/// DA rate is.
 ///
 /// Only [`crate::config::AlpenEvmConfig`] builds one, from the chain params, so the node and
 /// the provers cannot end up with different withdrawal policies.
@@ -82,16 +86,21 @@ fn new_da_report_cell() -> Arc<AtomicU64> {
 }
 
 impl EvmFactory for AlpenEvmFactory {
-    type Evm<DB: Database, I: Inspector<EthEvmContext<DB>, EthInterpreter>> = AlpenAlloyEvm<DB, I>;
+    type Evm<DB: Database, I: Inspector<AlpenEvmContext<DB>, EthInterpreter>> =
+        AlpenAlloyEvm<DB, I>;
     type Tx = TxEnv;
     type Error<DBError: error::Error + Send + Sync + 'static> = EVMError<DBError>;
     type HaltReason = HaltReason;
-    type Context<DB: Database> = EthEvmContext<DB>;
-    type Spec = SpecId;
+    type Context<DB: Database> = AlpenEvmContext<DB>;
+    type Spec = AlpenEvmSpec;
     type BlockEnv = BlockEnv;
     type Precompiles = PrecompilesMap;
 
-    fn create_evm<DB: Database>(&self, db: DB, mut input: EvmEnv) -> Self::Evm<DB, NoOpInspector> {
+    fn create_evm<DB: Database>(
+        &self,
+        db: DB,
+        mut input: EvmEnv<AlpenEvmSpec>,
+    ) -> Self::Evm<DB, NoOpInspector> {
         // Cap the per-tx gas limit at a multiple of the block gas limit (never loosening any
         // existing cap). Enforced before execution by the EIP-7825
         // check in `validation::validate_env`. Set on the cfg so host and guest agree — both
@@ -124,7 +133,7 @@ impl EvmFactory for AlpenEvmFactory {
     fn create_evm_with_inspector<DB: Database, I: Inspector<Self::Context<DB>, EthInterpreter>>(
         &self,
         db: DB,
-        input: EvmEnv,
+        input: EvmEnv<AlpenEvmSpec>,
         inspector: I,
     ) -> Self::Evm<DB, I> {
         AlpenAlloyEvm::new(

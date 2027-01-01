@@ -22,7 +22,7 @@ pub enum EeChunkProofInput {
     /// The layout the V1 guest release reads. See [`v1`].
     V1 { private_input: v1::PrivateInput },
 
-    /// The layout the V2 guests read. See [`v2`].
+    /// The layout the V2 and V3 guests read. See [`v2`].
     V2 { private_input: v2::PrivateInput },
 }
 
@@ -48,7 +48,7 @@ impl EeChunkProofInput {
                     raw_partial_pre_state,
                 ),
             },
-            AlpenSpecId::V2 => Self::V2 {
+            AlpenSpecId::V2 | AlpenSpecId::V3 => Self::V2 {
                 private_input: v2::PrivateInput::new(
                     chunk_transition,
                     v2::RawChunkData::new(blocks),
@@ -72,7 +72,7 @@ pub fn process_ee_chunk_native(
 ) {
     match spec_version {
         AlpenSpecId::V0 | AlpenSpecId::V1 => v1::process_ee_chunk(zkvm, params, spec_version),
-        AlpenSpecId::V2 => process_ee_chunk(zkvm, params, spec_version),
+        AlpenSpecId::V2 | AlpenSpecId::V3 => process_ee_chunk(zkvm, params, spec_version),
     }
 }
 
@@ -170,7 +170,9 @@ impl EeChunkProgram {
 #[cfg(test)]
 mod tests {
     use alpen_params::DEV_PARAMS_JSON;
-    use alpen_test_utils_evm_workload::{MIXED_WORKLOAD, Workload, workload_dir};
+    use alpen_test_utils_evm_workload::{
+        MIXED_WORKLOAD, PRECOMPILES_WORKLOAD, Workload, workload_dir,
+    };
 
     use super::*;
     use crate::test_utils::build_workload_chunk;
@@ -180,9 +182,9 @@ mod tests {
         let workload = Workload::load(&workload_dir(MIXED_WORKLOAD)).expect("load workload");
         let params: AlpenParams =
             serde_json::from_str(DEV_PARAMS_JSON).expect("dev params should parse");
-        let chunk = build_workload_chunk(&workload, &params, AlpenSpecId::V2);
+        let chunk = build_workload_chunk(&workload, &params, AlpenSpecId::V3);
 
-        let output = EeChunkProgram::new(params, AlpenSpecId::V2)
+        let output = EeChunkProgram::new(params, AlpenSpecId::V3)
             .execute(&chunk.input)
             .expect("native execution should succeed");
 
@@ -196,5 +198,23 @@ mod tests {
                 .sum::<usize>()
         );
         assert!(!output.outputs().output_messages().is_empty());
+    }
+
+    /// Every precompile call in the workload goes through a checker that
+    /// reverts on a wrong output, and a revert changes the receipts root the
+    /// chunk checks. So this passes only if the proof runtime returns what
+    /// the node returned for each precompile, the SLH-DSA verifier included.
+    #[test]
+    fn test_native_chunk_execution_on_precompiles() {
+        let workload = Workload::load(&workload_dir(PRECOMPILES_WORKLOAD)).expect("load workload");
+        let params: AlpenParams =
+            serde_json::from_str(DEV_PARAMS_JSON).expect("dev params should parse");
+        let chunk = build_workload_chunk(&workload, &params, AlpenSpecId::V3);
+
+        let output = EeChunkProgram::new(params, AlpenSpecId::V3)
+            .execute(&chunk.input)
+            .expect("native execution should succeed");
+
+        assert_eq!(output, chunk.transition);
     }
 }

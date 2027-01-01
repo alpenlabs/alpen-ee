@@ -39,8 +39,8 @@ const TRANSFER_GAS: u64 = 50_000;
 const TOKEN_GAS: u64 = 120_000;
 const SWAP_GAS: u64 = 250_000;
 const PRECOMPILE_GAS: u64 = 100_000;
-/// Enough for any call through the checker: the costliest is the two-pair
-/// BN254 pairing at 113,000 gas, plus its calldata.
+/// Enough for any call through the checker: the costliest is the SLH-DSA
+/// verify at 230,000 gas, plus its 8 KB of calldata.
 const PRECOMPILE_CHECK_GAS: u64 = 600_000;
 const DEPLOY_GAS: u64 = 3_000_000;
 

@@ -81,7 +81,7 @@ impl DaBlob {
 /// where the chain continues.
 ///
 /// The layout depends on the spec version governing the block. V0 carries
-/// every field but `da_rate`, and V1 and V2 append it.
+/// every field but `da_rate`, and every later version appends it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EvmHeaderSummary {
     /// Block number of the last EVM block in this batch.
@@ -104,8 +104,8 @@ pub struct EvmHeaderSummary {
 impl EvmHeaderSummary {
     /// Encodes the summary under the layout `spec_version` defines.
     ///
-    /// Errs if `da_rate` doesn't fit the layout: V0 has no rate field, and V1
-    /// and V2 require one.
+    /// Errs if `da_rate` doesn't fit the layout: V0 has no rate field, and
+    /// every later version requires one.
     pub fn encode(
         &self,
         spec_version: AlpenSpecId,
@@ -118,8 +118,11 @@ impl EvmHeaderSummary {
         self.gas_limit.encode(enc)?;
         match (spec_version, self.da_rate) {
             (AlpenSpecId::V0, None) => Ok(()),
-            (AlpenSpecId::V1 | AlpenSpecId::V2, Some(da_rate)) => da_rate.encode(enc),
-            (AlpenSpecId::V0, Some(_)) | (AlpenSpecId::V1 | AlpenSpecId::V2, None) => {
+            (AlpenSpecId::V1 | AlpenSpecId::V2 | AlpenSpecId::V3, Some(da_rate)) => {
+                da_rate.encode(enc)
+            }
+            (AlpenSpecId::V0, Some(_))
+            | (AlpenSpecId::V1 | AlpenSpecId::V2 | AlpenSpecId::V3, None) => {
                 Err(CodecError::MalformedField("EvmHeaderSummary.da_rate"))
             }
         }
@@ -143,7 +146,7 @@ impl EvmHeaderSummary {
         let gas_limit = u64::decode(dec)?;
         let da_rate = match spec_version {
             AlpenSpecId::V0 => None,
-            AlpenSpecId::V1 | AlpenSpecId::V2 => Some(u64::decode(dec)?),
+            AlpenSpecId::V1 | AlpenSpecId::V2 | AlpenSpecId::V3 => Some(u64::decode(dec)?),
         };
         Ok(Self {
             block_num,
@@ -182,7 +185,12 @@ mod tests {
 
     use super::*;
 
-    const VERSIONS: [AlpenSpecId; 3] = [AlpenSpecId::V0, AlpenSpecId::V1, AlpenSpecId::V2];
+    const VERSIONS: [AlpenSpecId; 4] = [
+        AlpenSpecId::V0,
+        AlpenSpecId::V1,
+        AlpenSpecId::V2,
+        AlpenSpecId::V3,
+    ];
 
     /// A summary of a header governed by `spec_version`, so it carries the
     /// rate only where that version's header has one.

@@ -4,7 +4,7 @@ Verifies the Alpen snark account's `update_vk` rotates via an admin
 `PredicateUpdate`, and that the sequencer's prover actually switches to the
 rotated VK's program for everything proved after the rotation (no restart).
 A consumed rotation activates the spec version of the program its key belongs
-to, and the chain launches on V1. So the rotation to the V2 program's key must
+to, and the chain launches on V2. So the rotation to the V3 program's key must
 settle normally, and a further update after it must also settle -- proved
 under the *new* VK, not the stale pre-rotation one.
 
@@ -33,8 +33,8 @@ INITIAL_BLOCKS = 5
 POST_ADMIN_UPDATE_L1_BLOCKS = 5
 
 # Resolved from EE_PROVER_BACKEND: both backends can serve a rotation now.
-# Native signs with a per-version key; sp1 holds the committed v1 pair beside
-# the v2 build. `PROVER` owns both the genesis predicate and the rotation
+# Native signs with a per-version key; sp1 holds the committed v2 pair beside
+# the v3 build. `PROVER` owns both the genesis predicate and the rotation
 # target, so the two cannot drift apart from the programs configured below.
 PROVER = resolve_prover_backend(ROTATION_SPEC_VERSIONS)
 
@@ -48,8 +48,8 @@ BATCH_SEALING_SECONDS = BATCH_SEALING_BLOCK_COUNT * DEFAULT_EE_BLOCK_TIME_MS // 
 # and allows for one batch to seal.
 PREDICATE_SETTLE_TIMEOUT_SECONDS = 120 * PROVER.proof_wait_scale + BATCH_SEALING_SECONDS
 POST_ROTATION_UPDATE_TIMEOUT_SECONDS = 180 * PROVER.proof_wait_scale + BATCH_SEALING_SECONDS
-V1_ACCT_PREDICATE = PROVER.genesis_predicate
-V2_ACCT_PREDICATE = PROVER.rotation_target_predicate
+V2_ACCT_PREDICATE = PROVER.genesis_predicate
+V3_ACCT_PREDICATE = PROVER.rotation_target_predicate
 
 
 @flexitest.register
@@ -63,13 +63,13 @@ class TestEePredicateTransition(BaseTest):
                 batch_sealing_block_count=BATCH_SEALING_BLOCK_COUNT,
                 # Two resident programs, each naming the AlpenSpecId it is
                 # built for (see ProverProgramConfig in
-                # bin/alpen-client/src/config.rs): v2's acct key is the
-                # rotation target, v1's is the genesis-matching key. Both are
+                # bin/alpen-client/src/config.rs): v3's acct key is the
+                # rotation target, v2's is the genesis-matching key. Both are
                 # validated and loaded at startup; the sequencer routes each
                 # batch's proof request to the program whose key the OL will
                 # check that batch against (see PaasBatchProver in
                 # bin/alpen-client/src/sequencer/prover/batch_prover.rs), so
-                # proving keeps working across the V1 -> V2 rotation below
+                # proving keeps working across the V2 -> V3 rotation below
                 # without a restart.
                 prover=PROVER,
             )
@@ -111,37 +111,37 @@ class TestEePredicateTransition(BaseTest):
         initial_vk = strata_rpc.strata_getSnarkAccountStateByTag(ALPEN_ACCOUNT_ID, "latest")[
             "update_vk"
         ]
-        if initial_vk != V1_ACCT_PREDICATE:
+        if initial_vk != V2_ACCT_PREDICATE:
             raise AssertionError(
-                f"expected initial update_vk to be {V1_ACCT_PREDICATE!r}, got {initial_vk!r}"
+                f"expected initial update_vk to be {V2_ACCT_PREDICATE!r}, got {initial_vk!r}"
             )
 
-        # --- V1 -> V2: the one rotation this binary can honor -----------------
+        # --- V2 -> V3: the one rotation this binary can honor -----------------
         result = create_ee_predicate_update(
             seq_no=1,
-            predicate=V2_ACCT_PREDICATE,
+            predicate=V3_ACCT_PREDICATE,
             admin_xpriv=admin_xpriv,
             btc_url=btc_url,
             btc_user=btc_user,
             btc_password=btc_password,
         )
-        logger.info("Applied %s update (seq 1): %s", V2_ACCT_PREDICATE, result)
+        logger.info("Applied %s update (seq 1): %s", V3_ACCT_PREDICATE, result)
         btc_rpc.proxy.generatetoaddress(POST_ADMIN_UPDATE_L1_BLOCKS, mine_addr)
 
         wait_until_with_value(
             fetch_update_vk_and_mine,
-            lambda vk: vk == V2_ACCT_PREDICATE,
-            error_with=f"update_vk did not transition to {V2_ACCT_PREDICATE} in OL state",
+            lambda vk: vk == V3_ACCT_PREDICATE,
+            error_with=f"update_vk did not transition to {V3_ACCT_PREDICATE} in OL state",
             timeout=PREDICATE_SETTLE_TIMEOUT_SECONDS,
         )
-        logger.info("update_vk transitioned to %s (V1 -> V2)", V2_ACCT_PREDICATE)
+        logger.info("update_vk transitioned to %s (V2 -> V3)", V3_ACCT_PREDICATE)
 
         # --- Post-rotation: a further update must settle under the *new* VK ----
         #
-        # The V1 -> V2 transition above only proves that the update carrying
+        # The V2 -> V3 transition above only proves that the update carrying
         # the rotation itself settles -- that update's own proof is checked
         # against update_vk as it stood *before* the rotation, so it's
-        # provable under the old (v1) program alone. It says nothing about
+        # provable under the old (v2) program alone. It says nothing about
         # whether the sequencer can keep proving *after* the rotation has
         # landed. Mine enough plain blocks (nothing rotation-specific, so this
         # doesn't depend on per-version guest correctness, only on host-side
@@ -149,7 +149,7 @@ class TestEePredicateTransition(BaseTest):
         # sealing, DA, proving, and OL submission, and confirm the account's
         # update sequence number advances again -- which can only happen if
         # that update's proof verifies against the now-current
-        # V2 predicate, i.e. the v2 program.
+        # V3 predicate, i.e. the v3 program.
         seq_no_after_rotation = strata_rpc.strata_getSnarkAccountStateByTag(
             ALPEN_ACCOUNT_ID, "latest"
         )["seq_no"]
@@ -170,20 +170,20 @@ class TestEePredicateTransition(BaseTest):
         )
         logger.info(
             "a further update settled under %s (seq_no advanced past %d)",
-            V2_ACCT_PREDICATE,
+            V3_ACCT_PREDICATE,
             seq_no_after_rotation,
         )
 
         # seq_no is what actually proves the further update settled (see
         # above); update_vk itself doesn't move on an ordinary update, only
         # on one that declares a new predicate. Assert it explicitly anyway,
-        # as a direct check that the account still sits on V2 and no other
+        # as a direct check that the account still sits on V3 and no other
         # rotation slipped in while we were waiting.
         vk_after_further_update = strata_rpc.strata_getSnarkAccountStateByTag(
             ALPEN_ACCOUNT_ID, "latest"
         )["update_vk"]
-        assert vk_after_further_update == V2_ACCT_PREDICATE, (
-            f"update_vk should still be {V2_ACCT_PREDICATE!r} after the further "
+        assert vk_after_further_update == V3_ACCT_PREDICATE, (
+            f"update_vk should still be {V3_ACCT_PREDICATE!r} after the further "
             f"update, got {vk_after_further_update!r}"
         )
 

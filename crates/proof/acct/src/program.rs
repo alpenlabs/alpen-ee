@@ -38,7 +38,7 @@ pub enum EeAcctProofInput {
         da_witness: v1::DaWitness,
     },
 
-    /// The layout the V2 guests read. See [`v2`].
+    /// The layout the V2 and V3 guests read. See [`v2`].
     V2 {
         ee_private_input: v2::EePrivateInput,
         /// Snark-account update private input (`snark_acct_runtime::PrivateInput`):
@@ -56,7 +56,7 @@ impl EeAcctProofInput {
     pub fn reads_code_holders(spec_version: AlpenSpecId) -> bool {
         match spec_version {
             AlpenSpecId::V0 | AlpenSpecId::V1 => false,
-            AlpenSpecId::V2 => true,
+            AlpenSpecId::V2 | AlpenSpecId::V3 => true,
         }
     }
 
@@ -83,7 +83,7 @@ impl EeAcctProofInput {
                 snark_acct_private_input,
                 da_witness: v1::DaWitness::new(da_witness.blocks().to_vec(), omitted_bytecodes),
             },
-            AlpenSpecId::V2 => Self::V2 {
+            AlpenSpecId::V2 | AlpenSpecId::V3 => Self::V2 {
                 ee_private_input: v2::EePrivateInput::new(raw_partial_pre_state, chunks),
                 snark_acct_private_input,
                 da_witness,
@@ -106,7 +106,9 @@ pub fn process_ee_acct_update_native(
         AlpenSpecId::V0 | AlpenSpecId::V1 => {
             v1::process_ee_acct_update(zkvm, spec_version, chunk_predicate_key)
         }
-        AlpenSpecId::V2 => process_ee_acct_update(zkvm, spec_version, chunk_predicate_key),
+        AlpenSpecId::V2 | AlpenSpecId::V3 => {
+            process_ee_acct_update(zkvm, spec_version, chunk_predicate_key)
+        }
     }
 }
 
@@ -334,11 +336,11 @@ mod tests {
         let workload = Workload::load(&workload_dir(MIXED_WORKLOAD)).expect("load workload");
         let params: AlpenParams =
             serde_json::from_str(DEV_PARAMS_JSON).expect("dev params should parse");
-        let chunk = build_workload_chunk(&workload, &params, AlpenSpecId::V2);
+        let chunk = build_workload_chunk(&workload, &params, AlpenSpecId::V3);
 
         // Natively the chunk proof is a Schnorr signature over the transition,
         // checked against the chunk program's test key.
-        let chunk_program = EeChunkProgram::new(params, AlpenSpecId::V2);
+        let chunk_program = EeChunkProgram::new(params, AlpenSpecId::V3);
         let chunk_proof =
             <EeChunkProgram as ZkVmProgram>::prove(&chunk.input, &chunk_program.native_host())
                 .expect("native chunk proof");
@@ -346,10 +348,10 @@ mod tests {
             &workload,
             &chunk.transition,
             chunk_proof.receipt().proof().as_bytes().to_vec(),
-            AlpenSpecId::V2,
+            AlpenSpecId::V3,
         );
 
-        let output = EeAcctProgram::new(EeChunkProgram::test_predicate_key(), AlpenSpecId::V2)
+        let output = EeAcctProgram::new(EeChunkProgram::test_predicate_key(), AlpenSpecId::V3)
             .execute(&input)
             .expect("native execution should succeed");
 

@@ -3,11 +3,11 @@ use std::{
     sync::{atomic::AtomicU64, Arc},
 };
 
-use reth_evm::{eth::EthEvmContext, precompiles::PrecompilesMap, Database, Evm, EvmEnv};
+use reth_evm::{precompiles::PrecompilesMap, Database, Evm, EvmEnv};
 use revm::{
     context::{
         result::{EVMError, HaltReason, ResultAndState},
-        BlockEnv, CfgEnv, Evm as RevmEvm, FrameStack, TxEnv,
+        BlockEnv, CfgEnv, Evm as RevmEvm, FrameStack, Journal, TxEnv,
     },
     handler::{
         evm::{ContextDbError, FrameInitResult},
@@ -18,11 +18,16 @@ use revm::{
     interpreter::{interpreter::EthInterpreter, interpreter_action::FrameInit},
     Context, ExecuteEvm, InspectEvm, Inspector, SystemCallEvm,
 };
-use revm_primitives::{hardfork::SpecId, Address, Bytes, U256};
+use revm_primitives::{Address, Bytes, U256};
+
+use crate::spec::AlpenEvmSpec;
 
 mod exec;
 pub mod handler;
 pub mod validation;
+
+/// The revm context of an Alpen EVM: Ethereum's, with [`AlpenEvmSpec`] as the spec type.
+pub type AlpenEvmContext<DB> = Context<BlockEnv, TxEnv, CfgEnv<AlpenEvmSpec>, DB, Journal<DB>, ()>;
 
 #[expect(
     missing_debug_implementations,
@@ -30,9 +35,9 @@ pub mod validation;
 )]
 pub struct AlpenAlloyEvm<DB: Database, I> {
     inner: RevmEvm<
-        EthEvmContext<DB>,
+        AlpenEvmContext<DB>,
         I,
-        EthInstructions<EthInterpreter, EthEvmContext<DB>>,
+        EthInstructions<EthInterpreter, AlpenEvmContext<DB>>,
         PrecompilesMap,
         EthFrame,
     >,
@@ -51,9 +56,9 @@ impl<DB: Database, I> AlpenAlloyEvm<DB, I> {
     /// [`RevmEvm`] should be invoked on [`Evm::transact`].
     pub const fn new(
         evm: RevmEvm<
-            EthEvmContext<DB>,
+            AlpenEvmContext<DB>,
             I,
-            EthInstructions<EthInterpreter, EthEvmContext<DB>>,
+            EthInstructions<EthInterpreter, AlpenEvmContext<DB>>,
             PrecompilesMap,
             EthFrame,
         >,
@@ -101,9 +106,9 @@ impl<DB: Database, I> AlpenAlloyEvm<DB, I> {
     pub fn into_inner(
         self,
     ) -> RevmEvm<
-        EthEvmContext<DB>,
+        AlpenEvmContext<DB>,
         I,
-        EthInstructions<EthInterpreter, EthEvmContext<DB>>,
+        EthInstructions<EthInterpreter, AlpenEvmContext<DB>>,
         PrecompilesMap,
         EthFrame,
     > {
@@ -111,18 +116,18 @@ impl<DB: Database, I> AlpenAlloyEvm<DB, I> {
     }
 
     /// Provides a reference to the EVM context.
-    pub const fn ctx(&self) -> &EthEvmContext<DB> {
+    pub const fn ctx(&self) -> &AlpenEvmContext<DB> {
         &self.inner.ctx
     }
 
     /// Provides a mutable reference to the EVM context.
-    pub fn ctx_mut(&mut self) -> &mut EthEvmContext<DB> {
+    pub fn ctx_mut(&mut self) -> &mut AlpenEvmContext<DB> {
         &mut self.inner.ctx
     }
 }
 
 impl<DB: Database, I> Deref for AlpenAlloyEvm<DB, I> {
-    type Target = EthEvmContext<DB>;
+    type Target = AlpenEvmContext<DB>;
 
     #[inline]
     fn deref(&self) -> &Self::Target {
@@ -140,13 +145,13 @@ impl<DB: Database, I> DerefMut for AlpenAlloyEvm<DB, I> {
 impl<DB, I> Evm for AlpenAlloyEvm<DB, I>
 where
     DB: Database,
-    I: Inspector<EthEvmContext<DB>>,
+    I: Inspector<AlpenEvmContext<DB>>,
 {
     type DB = DB;
     type Tx = TxEnv;
     type Error = EVMError<DB::Error>;
     type HaltReason = HaltReason;
-    type Spec = SpecId;
+    type Spec = AlpenEvmSpec;
     type BlockEnv = BlockEnv;
     type Precompiles = PrecompilesMap;
     type Inspector = I;
@@ -223,8 +228,8 @@ impl<DB, INSP> EvmTr for AlpenAlloyEvm<DB, INSP>
 where
     DB: Database,
 {
-    type Context = EthEvmContext<DB>;
-    type Instructions = EthInstructions<EthInterpreter, EthEvmContext<DB>>;
+    type Context = AlpenEvmContext<DB>;
+    type Instructions = EthInstructions<EthInterpreter, AlpenEvmContext<DB>>;
     type Precompiles = PrecompilesMap;
     type Frame = EthFrame;
 
@@ -297,7 +302,7 @@ where
 impl<DB, INSP> InspectorEvmTr for AlpenAlloyEvm<DB, INSP>
 where
     DB: Database,
-    INSP: Inspector<EthEvmContext<DB>>,
+    INSP: Inspector<AlpenEvmContext<DB>>,
 {
     type Inspector = INSP;
 

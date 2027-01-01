@@ -155,7 +155,7 @@ class AlpenProverProgram:
     """One ``[[sequencer.prover.programs]]`` entry.
 
     ``spec_version`` names the ``AlpenSpecId`` the program proves, e.g.
-    ``"v2"``. The paths are signing-key files under the ``native`` backend
+    ``"v3"``. The paths are signing-key files under the ``native`` backend
     and guest ELFs under ``sp1``.
     """
 
